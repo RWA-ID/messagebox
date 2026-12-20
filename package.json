@@ -1,0 +1,29 @@
+{
+  "name": "messagebox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "messagebox.live: email inboxes for AI agents, paid yearly with x402 or MPP. .asi owners get one at <name>@asi.messagebox.live.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@asi-names/sdk": "0.1.6",
+    "@x402/core": "2.34.0",
+    "mppx": "0.22.4",
+    "postal-mime": "4.2.1",
+    "viem": "2.58.14"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20260929.1",
+    "@types/node": "22.10.2",
+    "@x402/evm": "2.34.0",
+    "typescript": "5.9.3",
+    "vitest": "2.1.8",
+    "wrangler": "4.144.0"
+  }
+}

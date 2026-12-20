@@ -1,0 +1,31 @@
+{
+  // messagebox.live: email inboxes for AI agents. The API at messagebox.live/api, and the inbound
+  // mail of messagebox.live and asi.messagebox.live (Email Routing catch-all -> this Worker).
+  "name": "messagebox",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // mppx loads the MCP SDK only for MCP transports, unused here.
+  "alias": { "@modelcontextprotocol/sdk/types.js": "./src/no-mcp.ts" },
+  // The whole apex (Cloudflare makes its DNS record). Only /api exists so far.
+  "routes": [{ "pattern": "messagebox.live", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "messagebox", "database_id": "f27e09d2-19fd-40f2-811a-707f9abee4ae", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MAIL", "bucket_name": "messagebox-mail" }],
+  // Replay protection for MPP payments.
+  "durable_objects": { "bindings": [{ "name": "MPPX_STORE", "class_name": "MppxStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MppxStore"] }],
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "4802", "simple": { "limit": 10, "period": 60 } }],
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": {
+    // The same payout wallet as asi.limo/api.
+    "PAY_TO": "0xBa642228ae604eC038B2f73017C7492E245350fe",
+    // USDG settles through x402Fi, which only pays the payout wallet of an x402Fi listing.
+    // PAY_TO is already listed there (asi.limo hosting).
+    "USDG_ENABLED": "true"
+  },
+  "observability": { "enabled": true }
+  // secrets: MPP_SECRET_KEY (32+ random bytes). Optional: RPC_URL (Ethereum mainnet), BASE_RPC_URL,
+  // ADMIN_EMAIL (a verified Email Routing destination for postmaster@ and abuse@).
+}

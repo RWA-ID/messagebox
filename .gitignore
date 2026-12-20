@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+# Local test wallet + API token (never commit)
+.test-wallet.json
