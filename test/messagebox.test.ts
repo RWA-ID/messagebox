@@ -269,7 +269,9 @@ describe("receiving", () => {
     expect((await deliver("postmaster@messagebox.live")).rejected).toMatch(/No such mailbox/);
     env.ADMIN_EMAIL = "ops@example.com";
     expect((await deliver("abuse@asi.messagebox.live")).rejected).toBeNull();
-    expect(forwarded).toEqual(["ops@example.com"]);
+    expect((await deliver("contact@messagebox.live")).rejected).toBeNull();
+    expect(forwarded).toEqual(["ops@example.com", "ops@example.com"]);
+    expect((await deliver("admin@messagebox.live")).rejected).toMatch(/No such mailbox/);
   });
   it("enforces the size, daily and storage limits", async () => {
     await bought();

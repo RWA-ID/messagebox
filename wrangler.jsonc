@@ -27,5 +27,5 @@
   },
   "observability": { "enabled": true }
   // secrets: MPP_SECRET_KEY (32+ random bytes). Optional: RPC_URL (Ethereum mainnet), BASE_RPC_URL,
-  // ADMIN_EMAIL (a verified Email Routing destination for postmaster@ and abuse@).
+  // ADMIN_EMAIL (a verified Email Routing destination for postmaster@, abuse@ and contact@).
 }

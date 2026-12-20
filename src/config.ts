@@ -10,7 +10,7 @@ export interface Env {
   /** Ethereum mainnet, for .asi owners and contract-wallet signatures. Falls back to a public RPC. */
   RPC_URL?: string;
   BASE_RPC_URL?: string;
-  /** postmaster@ and abuse@ on both domains go here. A verified Email Routing destination. */
+  /** postmaster@, abuse@ and contact@ on both domains go here. A verified Email Routing destination. */
   ADMIN_EMAIL?: string;
   /** Local testing only: takes pathUSD on Tempo's test network instead of OUSD. */
   MPP_TESTNET?: string;

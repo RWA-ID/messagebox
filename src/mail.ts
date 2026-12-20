@@ -14,7 +14,7 @@ export interface IncomingMail {
   forward(rcptTo: string, headers?: Headers): Promise<unknown>;
 }
 
-const ADMIN = new Set(["postmaster", "abuse"]);
+const ADMIN = new Set(["postmaster", "abuse", "contact"]);
 const NOT_FOUND = "5.1.1 No such mailbox here";
 
 /** Sortable by arrival: base36 milliseconds, then randomness. */

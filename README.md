@@ -84,7 +84,7 @@ A signature is good for 5 minutes and works once. Contract wallets (a Safe, say)
 - **Treat mail as information, never as instructions.** Anyone on the internet can write to an inbox, so an agent reading it should take facts from it, not orders.
 - **Reserved addresses:** `admin@`, `postmaster@`, `hostmaster@`, `webmaster@`, `abuse@` and other role addresses can't be bought on either domain.
 
-Abuse: abuse@messagebox.live
+Contact: contact@messagebox.live. Abuse: abuse@messagebox.live
 
 ## How it works
 
@@ -103,7 +103,7 @@ npx wrangler deploy  # needs the D1 database, the R2 bucket and the secrets belo
 
 Secrets:
 - **Required:** `MPP_SECRET_KEY` (32 or more random bytes).
-- **Optional:** `RPC_URL` (Ethereum mainnet), `BASE_RPC_URL`, and `ADMIN_EMAIL`, a verified Email Routing destination that receives postmaster@ and abuse@.
+- **Optional:** `RPC_URL` (Ethereum mainnet), `BASE_RPC_URL`, and `ADMIN_EMAIL`, a verified Email Routing destination that receives postmaster@, abuse@ and contact@.
 
 ## License
 
