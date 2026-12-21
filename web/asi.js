@@ -1,5 +1,13 @@
-// The .asi setup page: connect a browser wallet (EIP-6963, else window.ethereum), sign one message,
-// get the inbox and its API token, and read mail. Mail is shown as plain text only, never as HTML.
+// The .asi setup page: connect a wallet with Reown AppKit, sign one message, get the inbox and its
+// API token, and read mail. Mail is shown as plain text only, never as HTML.
+// Source of public/asi/app.js: `npm run build:web` bundles it (AppKit included) with esbuild.
+import { createAppKit } from "@reown/appkit";
+import { mainnet } from "@reown/appkit/networks";
+import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
+
+/** The one Reown project shared by every site; each domain is allowlisted in the Reown dashboard. */
+const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const KEY = "mb-session"; // { token, wallet } for this tab only
@@ -37,54 +45,42 @@
     }
   }
 
-  // ---------------------------------------------------------------- 1. connect
-  const found = new Map();
+  // ---------------------------------------------------------------- 1. connect (Reown AppKit)
+  // AppKit decides the connection; signing goes through its EIP-1193 provider (wagmi's own
+  // reconnect can hang on one injected wallet, e.g. Rabby).
+  const appkit = createAppKit({
+    adapters: [new WagmiAdapter({ projectId: PROJECT_ID, networks: [mainnet] })],
+    networks: [mainnet],
+    projectId: PROJECT_ID,
+    metadata: { name: "messagebox.live", description: "Email inboxes for AI agents and .asi names", url: "https://messagebox.live", icons: ["https://messagebox.live/icon-512.png"] },
+    features: { analytics: false },
+    themeMode: "light",
+    themeVariables: { "--w3m-accent": "#1f3bff", "--w3m-border-radius-master": "0px", "--w3m-font-family": "Inter, system-ui, sans-serif" },
+  });
   const walletsEl = $("wallets");
-  function renderWallets() {
-    walletsEl.replaceChildren();
-    const list = [...found.values()];
-    if (!list.length && window.ethereum) list.push({ info: { name: "Browser wallet", icon: "" }, provider: window.ethereum });
-    $("noWallet").hidden = list.length > 0;
-    for (const w of list) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "wallet";
-      if (w.info.icon && /^data:image\//.test(w.info.icon)) {
-        const img = document.createElement("img"); img.src = w.info.icon; img.alt = ""; b.append(img);
-      } else {
-        const g = document.createElement("span"); g.className = "glyph"; b.append(g);
-      }
-      b.append(document.createTextNode(w.info.name));
-      b.addEventListener("click", () => connect(w.provider, w.info.name));
-      walletsEl.append(b);
-    }
-  }
-  addEventListener("eip6963:announceProvider", (e) => { found.set(e.detail.info.uuid, e.detail); renderWallets(); });
-  dispatchEvent(new Event("eip6963:requestProvider"));
-  setTimeout(renderWallets, 400);
+  const connectBtn = Object.assign(document.createElement("button"), { type: "button", className: "btn solid wide", textContent: "Connect wallet" });
+  connectBtn.addEventListener("click", () => appkit.open());
+  walletsEl.replaceChildren(connectBtn);
 
-  async function connect(p, label) {
-    try {
-      const accounts = await p.request({ method: "eth_requestAccounts" });
-      if (!accounts?.length) throw new Error("The wallet shared no account.");
-      provider = p; wallet = accounts[0];
-      p.on?.("accountsChanged", (a) => { wallet = a[0] || null; showConnected(label); });
-      showConnected(label);
-    } catch (e) {
-      showError(e.code === 4001 ? "You cancelled the connection." : `Could not connect: ${e.message || e}`);
-    }
-  }
+  appkit.subscribeProviders((p) => { provider = p?.eip155 ?? null; });
+  appkit.subscribeAccount((acc) => {
+    const next = acc?.isConnected && acc.address ? acc.address : null;
+    if (next === wallet) return;
+    wallet = next;
+    provider = appkit.getWalletProvider() ?? provider;
+    showConnected();
+  });
 
-  function showConnected(label) {
+  function showConnected() {
     const c = $("connected");
     if (!wallet) { c.hidden = true; walletsEl.hidden = false; enableClaim(false); return; }
     walletsEl.hidden = true;
     c.hidden = false;
-    c.replaceChildren(`Connected with ${label}: `, Object.assign(document.createElement("span"), { className: "mono", textContent: short(wallet) }), " ");
-    const change = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Change" });
-    change.addEventListener("click", () => { wallet = null; showConnected(label); });
+    c.replaceChildren("Connected: ", Object.assign(document.createElement("span"), { className: "mono", textContent: short(wallet) }), " ");
+    const change = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Change wallet" });
+    change.addEventListener("click", () => appkit.open({ view: "Account" }));
     c.append(change);
     enableClaim(true);
-    $("name").focus();
   }
 
   // ---------------------------------------------------------------- 2. name and sign

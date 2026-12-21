@@ -1,0 +1,14 @@
+/* Privacy, terms and disclaimer: Cobalt, set for reading. */
+.legal { max-width: 760px; padding: 40px var(--pad) 80px; }
+.legal .tag { margin-bottom: 24px; }
+.legal h1 { font-size: clamp(44px, 7vw, 96px); line-height: .92; letter-spacing: -0.05em; margin-bottom: 40px; }
+.legal h2 { font-size: clamp(20px, 2.4vw, 26px); letter-spacing: -0.02em; line-height: 1.15; margin: 48px 0 14px; padding-top: 20px; border-top: 2px solid var(--rule); }
+.legal p, .legal li { font-size: 17px; line-height: 1.7; color: var(--mist); }
+.legal p { margin: 0 0 14px; }
+.legal .lede { font-size: 19px; color: var(--white); }
+.legal ul { margin: 0 0 14px; padding-left: 22px; }
+.legal li { margin-bottom: 8px; }
+.legal li::marker { color: var(--yellow); }
+.legal b { color: var(--white); }
+.legal-foot { padding: 32px var(--pad) 56px; border-top: 2px solid var(--rule); }
+.legal-foot p { margin: 0; color: var(--lilac); font-family: var(--mono); font-size: 14px; }

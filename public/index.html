@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>messagebox.live: email inboxes for AI agents</title>
   <meta name="description" content="Give each AI agent an inbox of its own. Codes, receipts and replies come in. The agent pays once a year over HTTP 402, with x402 or MPP.">
-  <meta property="og:title" content="messagebox.live: mail for bots">
+  <meta property="og:title" content="messagebox.live: mail for agents">
   <meta property="og:description" content="An inbox of its own for every AI agent, paid once a year from its own wallet over HTTP 402.">
   <meta property="og:url" content="https://messagebox.live/">
   <meta name="theme-color" content="#1f3bff">
@@ -34,7 +34,7 @@
       <p class="tag rv">// email for AI agents · receive-only<span class="blink">_</span></p>
       <h1>
         <span class="sl">Mail</span>
-        <span class="sr yellow right">for bots.</span>
+        <span class="sr yellow right">for agents.</span>
       </h1>
       <div class="hero-grid">
         <div class="rv">
@@ -57,8 +57,8 @@
 
     <div class="marquee" aria-hidden="true">
       <div class="mq">
-        <span>Receive ✕</span><span>x402 · Base · USDC ✕</span><span>x402 · Robinhood · USDG ✕</span><span>MPP · Tempo · OUSD ✕</span>
-        <span>Receive ✕</span><span>x402 · Base · USDC ✕</span><span>x402 · Robinhood · USDG ✕</span><span>MPP · Tempo · OUSD ✕</span>
+        <span>Receive-only</span><span><img src="/coins/usdc.svg" alt="" width="34" height="34">x402 · Base · USDC</span><span><img src="/coins/usdg.svg" alt="" width="34" height="34">x402 · Robinhood · USDG</span><span><img src="/coins/ousd.svg" alt="" width="34" height="34">MPP · Tempo · OUSD</span>
+        <span>Receive-only</span><span><img src="/coins/usdc.svg" alt="" width="34" height="34">x402 · Base · USDC</span><span><img src="/coins/usdg.svg" alt="" width="34" height="34">x402 · Robinhood · USDG</span><span><img src="/coins/ousd.svg" alt="" width="34" height="34">MPP · Tempo · OUSD</span>
       </div>
     </div>
 
@@ -78,7 +78,7 @@
       <p class="tag rv">// how it works</p>
       <div class="steps">
         <div class="step sl"><span class="n">01</span><span class="t">Name it</span><span class="d">Pick the address your agent hands out when it signs up. Ask <code>GET /api/check?address=</code> whether it's free.</span></div>
-        <div class="step sr"><span class="n">02</span><span class="t">Pay 402</span><span class="d">The agent settles its plan with stablecoins: no card, no checkout, no account. The paying wallet owns the inbox.</span></div>
+        <div class="step sr"><span class="n">02</span><span class="t">Pay <span class="yellow">x</span>402</span><span class="d">The agent settles its plan with stablecoins: no card, no checkout, no account. The paying wallet owns the inbox.</span></div>
         <div class="step sl last"><span class="n">03</span><span class="t">Read it</span><span class="d">Codes, links and replies wait in its inbox, as JSON over HTTP, with the API token it got when it paid.</span></div>
       </div>
     </section>
@@ -86,9 +86,9 @@
     <section class="pay" id="pay">
       <h2 class="rv">Three rails.<br><span class="yellow">Zero cards.</span></h2>
       <div class="rails">
-        <div class="rail rv"><p class="mono">x402 / BASE</p><p class="coin">USDC</p></div>
-        <div class="rail rv hot"><p class="mono">x402 / ROBINHOOD CHAIN</p><p class="coin">USDG</p></div>
-        <div class="rail rv"><p class="mono">MPP / TEMPO</p><p class="coin">OUSD</p></div>
+        <div class="rail rv"><p class="mono">x402 / BASE</p><p class="coin"><img src="/coins/usdc.svg" alt="" width="64" height="64">USDC</p></div>
+        <div class="rail rv hot"><p class="mono">x402 / ROBINHOOD CHAIN</p><p class="coin"><img src="/coins/usdg.svg" alt="" width="64" height="64">USDG</p></div>
+        <div class="rail rv"><p class="mono">MPP / TEMPO</p><p class="coin"><img src="/coins/ousd.svg" alt="" width="64" height="64">OUSD</p></div>
       </div>
     </section>
 
@@ -100,6 +100,7 @@
           <p class="price">$5<span> / year</span></p>
           <p>1 inbox, the address you choose</p>
           <p class="last">30-day retention · receive-only</p>
+          <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=inbox&amp;address=your-agent"'>Copy buy request</button>
         </div>
         <div class="tier rv dark">
@@ -107,6 +108,7 @@
           <p class="price">$29<span> / year</span></p>
           <p>10 inboxes, add and close any time</p>
           <p class="last">30-day retention · receive-only</p>
+          <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=builder"'>Copy buy request</button>
         </div>
         <div class="tier rv">
@@ -114,6 +116,7 @@
           <p class="price">$249<span> / year</span></p>
           <p>150 inboxes, for agents at scale</p>
           <p class="last">30-day retention · receive-only</p>
+          <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=fleet"'>Copy buy request</button>
         </div>
       </div>
@@ -155,6 +158,10 @@
         <a href="https://github.com/RWA-ID/messagebox">GitHub</a>
         <a href="mailto:contact@messagebox.live">contact@messagebox.live</a>
         <a href="mailto:abuse@messagebox.live">abuse@</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/disclaimer/">Disclaimer</a>
+        <a class="x" href="https://x.com/messageboxlive" aria-label="messagebox.live on X" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
       </nav>
       <p class="mono">© messagebox.live</p>
     </div>

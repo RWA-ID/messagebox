@@ -1,6 +1,6 @@
 /* Home page, Cobalt. */
 .hero { padding: 56px var(--pad) 0; }
-.hero h1 { font-size: clamp(64px, 11.5vw, 176px); line-height: .88; letter-spacing: -0.05em; }
+.hero h1 { font-size: clamp(38px, 10.2vw, 164px); line-height: .88; letter-spacing: -0.05em; }
 .hero h1 span { display: block; }
 .hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 48px; align-items: end; margin-top: 48px; }
 .lede { margin: 0; max-width: 520px; font-size: 21px; line-height: 1.55; color: var(--mist); }
@@ -15,7 +15,7 @@
 .mailcard .code { font-family: var(--mono); color: var(--cobalt); }
 
 .marquee { margin-top: 110px; background: var(--yellow); color: var(--navy); padding: 20px 0; overflow: hidden; transform: rotate(-2deg); width: 104%; margin-left: -2%; }
-.mq { display: flex; gap: 40px; width: max-content; font-family: var(--display); font-weight: 700; font-size: 28px; white-space: nowrap; text-transform: uppercase; animation: marquee 22s linear infinite; }
+.mq { display: flex; align-items: center; gap: 56px; width: max-content; font-family: var(--display); font-weight: 700; font-size: 28px; white-space: nowrap; text-transform: uppercase; animation: marquee 22s linear infinite; }
 
 .one { padding: 170px var(--pad) 150px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 48px; align-items: center; overflow: hidden; }
 .orbit-wrap { position: relative; display: flex; justify-content: center; align-items: center; height: 420px; }
@@ -80,7 +80,17 @@
 .foot { background: var(--yellow); color: var(--navy); padding: 100px var(--pad) 40px; overflow: hidden; }
 .foot h2 { font-size: clamp(56px, 10vw, 150px); line-height: .88; letter-spacing: -0.05em; }
 .foot-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 56px; }
-.foot nav { display: flex; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-size: 14px; }
+.foot nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-size: 14px; }
 .foot nav a, .foot a:not(.btn) { color: var(--navy); }
 .foot nav a:hover { color: var(--cobalt); }
 .foot .mono { margin: 0; font-size: 14px; }
+
+.mq span { display: inline-flex; align-items: center; gap: 14px; }
+.mq img { width: 34px; height: 34px; flex: none; }
+.rail .coin { display: flex; align-items: center; gap: 18px; }
+.rail .coin img { width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 3px var(--white); }
+.tier .paywith { display: flex; align-items: center; gap: 6px; margin: 0 0 20px; font-size: 13px; font-family: var(--mono); }
+.tier .paywith img { width: 26px; height: 26px; }
+.tier .paywith span { margin-left: 6px; }
+@media (max-width: 520px) { .rail .coin { font-size: 48px; } .rail .coin img { width: 48px; height: 48px; } }
+.foot nav a.x { display: inline-flex; }

@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "npm run build:web && wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:web": "esbuild web/asi.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --external:porto --external:porto/internal --external:@metamask/connect-evm --external:@walletconnect/ethereum-provider --external:viem/tempo/zones --outfile=public/asi/app.js"
   },
   "dependencies": {
     "@asi-names/sdk": "0.1.6",
@@ -22,10 +23,22 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20260929.1",
+    "@reown/appkit": "1.8.22",
+    "@reown/appkit-adapter-wagmi": "1.8.22",
+    "@tanstack/react-query": "5.101.2",
     "@types/node": "22.10.2",
     "@x402/evm": "2.34.0",
+    "esbuild": "0.25.12",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
     "typescript": "5.9.3",
     "vitest": "2.1.8",
+    "wagmi": "3.7.1",
     "wrangler": "4.144.0"
+  },
+  "overrides": {
+    "@wagmi/connectors": "8.0.22",
+    "@base-org/account": "2.5.7",
+    "@coinbase/cdp-sdk": "1.52.0"
   }
 }

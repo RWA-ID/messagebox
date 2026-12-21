@@ -4,3 +4,5 @@ node_modules/
 .env
 # Local test wallet + API token (never commit)
 .test-wallet.json
+# built by npm run build:web
+public/asi/app.js

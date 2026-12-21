@@ -77,8 +77,8 @@ h2 { font-size: clamp(40px, 5vw, 72px); line-height: .95; letter-spacing: -0.04e
 .blink { animation: blink 1s steps(1) infinite; }
 @supports (animation-timeline: view()) {
   .rv { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-  .sl { animation: fromL linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
-  .sr { animation: fromR linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+  .sl { animation: fromL linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .sr { animation: fromR linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   .at { animation: atIn linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
   .tl { animation: tilt linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
 }

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/asi/asi.css">
-  <script src="/asi/asi.js" defer></script>
+  <script src="/asi/app.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -40,8 +40,7 @@
       <!-- 1. Connect -->
       <div class="card step" id="stepConnect">
         <div class="step-head"><span class="num" aria-hidden="true">1</span><h2>Connect the wallet that owns the name</h2></div>
-        <div class="wallets" id="wallets"></div>
-        <p class="hint" id="noWallet" hidden>No browser wallet found. Open this page in your wallet app's browser, or install a wallet extension such as MetaMask or Rabby, then reload.</p>
+        <div class="wallets" id="wallets"><button class="btn solid wide" type="button" disabled>Loading wallets…</button></div>
         <p class="connected" id="connected" hidden></p>
       </div>
 
@@ -92,6 +91,7 @@
   </main>
 
   <footer class="foot">
+    <p class="quiet"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/disclaimer/">Disclaimer</a> · <a href="https://x.com/messageboxlive">X</a></p>
     <p class="quiet">Questions: <a href="mailto:contact@messagebox.live">contact@messagebox.live</a>. Owners of a name held by a Safe can claim through the API: <a href="/api">messagebox.live/api</a>.</p>
   </footer>
 </body>

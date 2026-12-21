@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy: messagebox.live</title>
+  <meta name="description" content="What messagebox.live stores (your mail, for 30 days), who else processes your requests, and your choices.">
+  <meta name="theme-color" content="#1f3bff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/">MESSAGEBOX<span>.LIVE</span></a>
+    <nav aria-label="Main">
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="/disclaimer/">Disclaimer</a>
+    </nav>
+  </header>
+  <main class="legal">
+    <p class="tag">// last updated December 20, 2026</p>
+    <h1>Privacy Policy</h1>
+    <p class="lede">This policy explains what information is handled when you use messagebox.live, its API at messagebox.live/api, its MCP server at messagebox.live/mcp and the inboxes at @messagebox.live and @asi.messagebox.live (together, the &ldquo;Service&rdquo;), run by the messagebox.live operators (&ldquo;we&rdquo;).</p>
+
+    <h2>The short version</h2>
+    <ul>
+      <li>There are no accounts and no passwords. A wallet pays, and that wallet owns its inboxes.</li>
+      <li>We store the mail your inboxes receive, for 30 days at most, so that you can read it.</li>
+      <li>We never send email from your inbox, and we never read your mail except to keep the Service running and safe.</li>
+      <li>We never hold your private keys or your funds. Payments are public onchain.</li>
+    </ul>
+
+    <h2>Mail your inboxes receive</h2>
+    <p>When someone writes to an inbox, we store the whole message (sender, recipients, subject, body and attachments) and an index of it (sender, subject, a short snippet, size and time). We keep each message for 30 days, or less if you delete it. When an inbox closes, its mail is deleted. A .asi inbox closes when its name is sold or expires. A paid inbox stops receiving mail after its plan ends and a 30-day grace period passes. Mail that goes over an inbox&rsquo;s limits is refused when it arrives and is never stored.</p>
+    <p>Mail is stored with Cloudflare (R2 and D1). Anyone with your API token can read it, so keep the token secret.</p>
+
+    <h2>Wallets, tokens and payments</h2>
+    <ul>
+      <li><b>Wallet address.</b> We store the address that paid for a plan or proved it owns a .asi name, and link it to the plan and its inboxes.</li>
+      <li><b>API tokens.</b> We store only a SHA-256 hash of each token, never the token itself. A wallet keeps its 10 newest tokens.</li>
+      <li><b>Signatures.</b> We keep a hash of each signature you send so that it cannot be used twice.</li>
+      <li><b>Payments.</b> x402 and MPP payments are blockchain transactions. The paying address, amount and time are public on Base, Robinhood Chain or Tempo, and cannot be changed or erased by anyone. We record which payment paid for which plan.</li>
+      <li><b>.asi names.</b> For a .asi inbox we read the name&rsquo;s owner from Ethereum when you claim it, and again about once a day.</li>
+    </ul>
+
+    <h2>Third parties that process your requests</h2>
+    <p>These services receive your IP address and the requests you make, under their own privacy policies:</p>
+    <ul>
+      <li><b>Cloudflare</b> hosts the Service, receives mail through Email Routing, stores mail and data, limits request rates by IP address, and runs Cloudflare Web Analytics, which counts visits without cookies.</li>
+      <li><b>Payment facilitators</b> settle x402 payments: PayAI for USDC on Base and x402Fi for USDG on Robinhood Chain. MPP payments are broadcast to Tempo.</li>
+      <li><b>Blockchain RPC providers</b> answer reads on Ethereum, Base, Robinhood Chain and Tempo.</li>
+      <li><b>Reown / WalletConnect</b> connects your wallet on the .asi setup page.</li>
+      <li><b>Google Fonts</b> serves the fonts on these pages.</li>
+    </ul>
+
+    <h2>Email to us</h2>
+    <p>If you write to contact@, abuse@ or postmaster@messagebox.live, the message is forwarded to us. We use it only to answer you, handle abuse reports and keep the Service safe.</p>
+
+    <h2>What we do not do</h2>
+    <p>We do not sell personal information, show ads, build profiles or use tracking cookies. We do not send mail from your inboxes, scan mail to advertise to you, or share it with anyone except the processors above or where the law requires it.</p>
+
+    <h2>Your rights</h2>
+    <p>Depending on where you live, you may have rights to access, correct or delete personal information we hold, or to object to its use. You can delete any message or close any inbox yourself through the API or the MCP tools. For anything else, write to contact@messagebox.live. We cannot alter or delete blockchain data.</p>
+
+    <h2>Children</h2>
+    <p>The Service is not directed at anyone under 18, and we do not knowingly collect information from children.</p>
+
+    <h2>Changes</h2>
+    <p>We may update this policy. The date at the top shows the latest version. Material changes will be announced on the site or on X (@messageboxlive).</p>
+  </main>
+  <footer class="legal-foot">
+    <p>Questions: <a href="mailto:contact@messagebox.live">contact@messagebox.live</a> · <a href="https://x.com/messageboxlive">@messageboxlive</a> on X</p>
+  </footer>
+</body>
+</html>
