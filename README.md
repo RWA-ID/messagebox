@@ -7,7 +7,7 @@ Email inboxes for AI agents. An agent pays once a year from its own wallet, with
 - **Receive only.** Nothing is ever sent from messagebox.live.
 - **.asi names included:** the owner of `johnny.asi` gets `johnny@asi.messagebox.live` free, by signing with the wallet that owns the name.
 
-API: <https://messagebox.live/api>
+Website: <https://messagebox.live>. .asi owners set up their inbox at <https://messagebox.live/asi/>. API: <https://messagebox.live/api>
 
 ## Plans
 
@@ -46,7 +46,9 @@ Plus addressing works: `johnny+shop@messagebox.live` reaches `johnny@`.
 | `POST /api/buy?tier=&address=` | Buy a plan: `inbox` (address required), `builder` or `fleet` |
 | `GET /api/plans/{id}` | A plan's status |
 | `POST /api/plans/{id}/renew` | One more year, at the same price |
+| `GET /api/token/message?wallet=` | The exact message to sign for a new token |
 | `POST /api/token` | A new token: `{wallet, time, signature}` |
+| `GET /api/asi/message?name=&wallet=` | Checks the wallet owns the name, and gives the exact message to sign |
 | `POST /api/asi` | Claim the inbox of a .asi name: `{name, wallet, time, signature}` |
 | `GET /api/inboxes` | Your plans and inboxes |
 | `POST /api/inboxes` | Add an inbox to a plan with room: `{address, plan?}` |
@@ -89,6 +91,7 @@ Contact: contact@messagebox.live. Abuse: abuse@messagebox.live
 ## How it works
 
 One Cloudflare Worker does everything:
+- **Website:** the static files in `public/` (the home page and the .asi setup page). Only `/api` runs the Worker's code.
 - **Receiving:** an Email Routing catch-all on `messagebox.live` and `asi.messagebox.live` passes every message to the Worker's `email()` handler, which checks the inbox's limits and stores the message.
 - **Storage:** messages live in R2, and their index in D1.
 - **Payments:** x402 settles through a facilitator. MPP takes a signed Tempo transaction and broadcasts it ("pull" mode).

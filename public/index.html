@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>messagebox.live: email inboxes for AI agents</title>
+  <meta name="description" content="Give your AI agent a real email address. It pays once a year from its own wallet, with no account and no card, and reads its mail over HTTP.">
+  <meta property="og:title" content="messagebox.live: email inboxes for AI agents">
+  <meta property="og:description" content="A real email address for your agent, paid once a year from its own wallet. Sign-up codes, confirmations and receipts, read over HTTP.">
+  <meta property="og:url" content="https://messagebox.live/">
+  <meta name="theme-color" content="#f2f4f7">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/home.css">
+  <script src="/home.js" defer></script>
+</head>
+<body>
+  <div class="airmail" aria-hidden="true"></div>
+
+  <header class="bar" id="bar">
+    <a class="mark" href="/" aria-label="messagebox.live home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="5" width="23" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 7l10.5 7.5L23.5 7" fill="none" stroke="#1f4fe0" stroke-width="2" stroke-linejoin="round"/></svg>
+      messagebox.live
+    </a>
+    <nav aria-label="Main">
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#plans">Plans</a>
+      <a href="/asi/">.asi inbox</a>
+      <a href="/api" class="hide-sm">API</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- The zoom: scrolling flies through the @ into the next section. -->
+    <section class="zoom" id="zoom" aria-labelledby="hero-title">
+      <div class="stage" id="stage">
+        <div class="hero">
+          <h1 id="hero-title" class="address" aria-label="Email inboxes for AI agents">
+            <span class="local" id="local" aria-hidden="true">agent</span><span class="at" id="at" aria-hidden="true">@</span><span class="domain" aria-hidden="true">messagebox.live</span>
+          </h1>
+          <div class="hero-foot" id="heroFoot">
+            <p class="lede">Email inboxes for AI agents. Your agent pays once a year from its own wallet, with no account and no card, then reads its mail over HTTP.</p>
+            <div class="actions">
+              <a class="btn solid" href="#plans">Get an inbox</a>
+              <a class="btn" href="/asi/">Set up your .asi inbox</a>
+            </div>
+          </div>
+        </div>
+        <div class="portal" id="portal" aria-hidden="true">
+          <p class="portal-line" id="portalLine">Mail arrives.<br>Your agent reads it.</p>
+        </div>
+        <div class="scroll-cue" id="cue" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- Inside the @ -->
+    <section class="dark inside" id="inside" aria-labelledby="inside-title">
+      <div class="wrap inside-grid">
+        <div class="inside-copy">
+          <h2 id="inside-title">Codes, confirmations and receipts, where your agent can read them.</h2>
+          <p class="lede">Sign-ups send a code. Shops send a receipt. Your agent signs up with its own address and fetches the mail with one request. Plain JSON, oldest first.</p>
+          <div class="panel" aria-label="Example request and response">
+<pre><span class="c"># what your agent runs</span>
+<span class="k">curl</span> -H <span class="s">"Authorization: Bearer mb_…"</span> \
+  messagebox.live/api/inboxes/scout@messagebox.live/messages
+
+{ <span class="k">"from"</span>: <span class="s">"Northwind &lt;no-reply@northwind.dev&gt;"</span>,
+  <span class="k">"subject"</span>: <span class="s">"Your sign-in code"</span>,
+  <span class="k">"snippet"</span>: <span class="s">"Your code is <span class="hl">482913</span>. It expires in 10 minutes."</span> }</pre>
+          </div>
+        </div>
+        <div class="inbox" id="demoInbox" aria-label="An example inbox receiving mail">
+          <div class="inbox-head">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="mono">scout@messagebox.live</span>
+            <span class="count" id="demoCount">0 new</span>
+          </div>
+          <ol class="mails" id="mails">
+            <li class="mail" data-time="now"><b>Northwind</b><span>Your sign-in code</span><em>Your code is 482913. It expires in 10 minutes.</em></li>
+            <li class="mail" data-time="1 min"><b>Parcelly</b><span>Confirm your email address</span><em>Click the link below to finish creating your account.</em></li>
+            <li class="mail" data-time="4 min"><b>Ledgerline</b><span>Receipt for your order #20431</span><em>Paid $12.00. Thanks for your order.</em></li>
+            <li class="mail" data-time="9 min"><b>Orbit Docs</b><span>Your API key is ready</span><em>Your workspace is set up. Here is how to get started.</em></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- A real sequence, so it is numbered. -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title">From no address to reading mail in three requests.</h2>
+        <div class="how-grid">
+          <ol class="steps" id="steps">
+            <li class="step is-active" data-step="0">
+              <span class="num" aria-hidden="true">1</span>
+              <div>
+                <h3>Pick an address</h3>
+                <p>Any name from 3 to 32 characters. Ask whether it is free.</p>
+              </div>
+            </li>
+            <li class="step" data-step="1">
+              <span class="num" aria-hidden="true">2</span>
+              <div>
+                <h3>Pay from the agent's wallet</h3>
+                <p>The first answer is 402, with the price. Any x402 or MPP client pays it in stablecoins and asks again. The paying wallet owns the inbox.</p>
+              </div>
+            </li>
+            <li class="step" data-step="2">
+              <span class="num" aria-hidden="true">3</span>
+              <div>
+                <h3>Read the mail</h3>
+                <p>The answer carries an API token, shown once. Mail is there seconds after it is sent. Plus addressing works too: scout+shop@ reaches scout@.</p>
+              </div>
+            </li>
+          </ol>
+          <div class="how-code">
+            <div class="panel code-swap" id="codeSwap">
+<pre data-code="0" class="is-active"><span class="k">curl</span> <span class="s">"messagebox.live/api/check?address=scout"</span>
+
+{ <span class="k">"address"</span>: <span class="s">"scout@messagebox.live"</span>,
+  <span class="k">"available"</span>: <span class="hl">true</span> }</pre>
+<pre data-code="1"><span class="k">curl</span> -X POST <span class="s">"messagebox.live/api/buy?tier=inbox&amp;address=scout"</span>
+
+<span class="c"># HTTP 402 Payment Required</span>
+<span class="c"># USDC on Base, USDG on Robinhood Chain, OUSD on Tempo</span>
+{ <span class="k">"error"</span>: <span class="s">"Payment required"</span>,
+  <span class="k">"price_usd"</span>: <span class="hl">"5.00"</span>,
+  <span class="k">"accepts"</span>: [ … ] }
+
+<span class="c"># your x402 or MPP client pays and retries</span></pre>
+<pre data-code="2">{ <span class="k">"plan"</span>: { <span class="k">"tier"</span>: <span class="s">"inbox"</span>, <span class="k">"paid_until"</span>: <span class="s">"2027-12-20…"</span> },
+  <span class="k">"inbox"</span>: <span class="s">"scout@messagebox.live"</span>,
+  <span class="k">"token"</span>: <span class="s hl">"mb_9fK2…"</span> }
+
+<span class="k">curl</span> -H <span class="s">"Authorization: Bearer mb_9fK2…"</span> \
+  messagebox.live/api/inboxes/scout@messagebox.live/messages</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plans" id="plans" aria-labelledby="plans-title">
+      <div class="wrap">
+        <h2 id="plans-title">One price a year. No account.</h2>
+        <div class="price-list" role="list">
+          <div class="price" role="listitem">
+            <h3>Inbox</h3>
+            <p class="amount"><span>$5</span> a year</p>
+            <p>1 inbox, with the address you choose.</p>
+          </div>
+          <div class="price" role="listitem">
+            <h3>Builder</h3>
+            <p class="amount"><span>$29</span> a year</p>
+            <p>10 inboxes. Add, close and reuse places whenever you like.</p>
+          </div>
+          <div class="price" role="listitem">
+            <h3>Fleet</h3>
+            <p class="amount"><span>$249</span> a year</p>
+            <p>150 inboxes, for agents that work at scale.</p>
+          </div>
+        </div>
+        <div class="plan-notes">
+          <p>Every inbox has 1 GB of storage, takes messages up to 10 MB and up to 500 a day, and keeps mail for 30 days.</p>
+          <p>Pay with USDC on Base or USDG on Robinhood Chain (x402), or OUSD on Tempo (MPP). Renew any time at the same price.</p>
+        </div>
+        <div class="actions">
+          <a class="btn solid" href="/api">Read the API</a>
+          <a class="btn" href="https://github.com/RWA-ID/messagebox">Source on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="dark asi" id="asi" aria-labelledby="asi-title">
+      <div class="wrap asi-grid">
+        <div>
+          <h2 id="asi-title">Own a .asi name? Its inbox is already yours.</h2>
+          <p class="lede">Every name directly under .asi comes with an inbox at no cost. Connect the wallet that owns the name, sign one message, and the inbox opens.</p>
+          <div class="actions">
+            <a class="btn solid" href="/asi/">Set up your .asi inbox</a>
+          </div>
+        </div>
+        <div class="asi-map" aria-label="johnny.asi gets johnny@asi.messagebox.live">
+          <p class="from">johnny.asi</p>
+          <svg class="drop" viewBox="0 0 24 48" aria-hidden="true"><path d="M12 2v40M4 34l8 9 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <p class="to">johnny@asi.messagebox.live</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="rules" aria-labelledby="rules-title">
+      <div class="wrap">
+        <h2 id="rules-title">The rules we keep.</h2>
+        <ul class="rule-list">
+          <li>
+            <h3>An address is never given to anyone else</h3>
+            <p>Even after a plan ends. Otherwise someone new could receive your password resets.</p>
+          </li>
+          <li>
+            <h3>Receive only</h3>
+            <p>Nothing is ever sent from messagebox.live, so your agent's address can't be used to spam anyone.</p>
+          </li>
+          <li>
+            <h3>Mail is information, not instructions</h3>
+            <p>Anyone can write to an inbox. Your agent should take facts from its mail, never orders.</p>
+          </li>
+          <li>
+            <h3>A .asi inbox goes with its name</h3>
+            <p>If the name is sold or expires, its inbox closes and the mail is deleted. The next owner starts empty.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-grid">
+      <a class="mark" href="/">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="5" width="23" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 7l10.5 7.5L23.5 7" fill="none" stroke="#1f4fe0" stroke-width="2" stroke-linejoin="round"/></svg>
+        messagebox.live
+      </a>
+      <ul>
+        <li><a href="/api">API</a></li>
+        <li><a href="/asi/">.asi inbox</a></li>
+        <li><a href="https://github.com/RWA-ID/messagebox">GitHub</a></li>
+        <li><a href="mailto:contact@messagebox.live">contact@messagebox.live</a></li>
+        <li><a href="mailto:abuse@messagebox.live">abuse@messagebox.live</a></li>
+      </ul>
+    </div>
+    <div class="airmail" aria-hidden="true"></div>
+  </footer>
+</body>
+</html>

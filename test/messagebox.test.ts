@@ -341,6 +341,27 @@ describe(".asi inboxes", () => {
     await deliver("johnny@asi.messagebox.live");
     expect(((await (await authed(token, "/api/inboxes/johnny@asi.messagebox.live/messages")).json()) as any).messages).toHaveLength(1);
   });
+  it("the setup page's flow: GET the message, sign exactly it, claim; then a new token the same way", async () => {
+    owners.set("johnny.asi", PAYER.address.toLowerCase());
+    const lower = PAYER.address.toLowerCase(); // browser wallets report lowercase addresses
+    const m = (await (await call(`/api/asi/message?name=johnny.asi&wallet=${lower}`)).json()) as any;
+    expect(m.inbox).toBe("johnny@asi.messagebox.live");
+    const r = await call("/api/asi", { method: "POST", body: JSON.stringify({ name: m.name, wallet: m.wallet, time: m.time, signature: await sign(PAYER, m.message) }) });
+    expect(r.status).toBe(201);
+    const t = (await (await call(`/api/token/message?wallet=${lower}`)).json()) as any;
+    const n = await call("/api/token", { method: "POST", body: JSON.stringify({ wallet: t.wallet, time: t.time, signature: await sign(PAYER, t.message) }) });
+    const { token } = (await n.json()) as any;
+    const list = (await (await authed(token, "/api/inboxes")).json()) as any;
+    expect(list.inboxes.map((i: any) => i.address)).toEqual(["johnny@asi.messagebox.live"]);
+  });
+  it("the message endpoint refuses before anyone signs: another owner, no such name, a subname, a bad wallet", async () => {
+    owners.set("johnny.asi", OTHER.address.toLowerCase());
+    expect((await call(`/api/asi/message?name=johnny.asi&wallet=${PAYER.address}`)).status).toBe(403);
+    expect((await call(`/api/asi/message?name=nobody.asi&wallet=${PAYER.address}`)).status).toBe(404);
+    expect((await call(`/api/asi/message?name=a.johnny.asi&wallet=${PAYER.address}`)).status).toBe(400);
+    expect((await call("/api/asi/message?name=johnny.asi&wallet=0x123")).status).toBe(400);
+    expect((await call("/api/token/message?wallet=nope")).status).toBe(400);
+  });
   it("refuses another wallet, an unregistered name, and a chain it can't read", async () => {
     owners.set("johnny.asi", OTHER.address.toLowerCase());
     expect((await claim()).status).toBe(403);

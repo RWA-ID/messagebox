@@ -8,6 +8,7 @@ import { asiOwner, normalizeName } from "./asi.js";
 import { AuthError, checkSigned, claimMessage, issueToken, readSigned, tokenMessage, tokenOwner } from "./auth.js";
 import { ASI_CHECK_S, ASI_DOMAIN, GRACE_S, LIMITS, ORIGIN, ROOT_DOMAIN, SIGNATURE_S, TIERS, YEAR_S, iso, isTier, now, usd, type Env, type Tier } from "./config.js";
 import { mailKey, receive, type IncomingMail } from "./mail.js";
+import { getAddress, isAddress } from "viem";
 import { PaymentError, lookUp, paymentRequired, railLabels, readPayment, type Charge, type OpenPayment, type Payment } from "./payments.js";
 
 export class MppxStore extends Store.DurableObjectStore {}
@@ -53,6 +54,8 @@ function about(env: Env) {
       "GET /api/plans/{id}": "A plan's status.",
       "POST /api/plans/{id}/renew": "Pay for one more year, at the same price.",
       "POST /api/token": "A new token: {wallet, time, signature} signing the message tokenMessage gives (see token_message).",
+      "GET /api/token/message?wallet=": "The exact message to sign for a new token.",
+      "GET /api/asi/message?name=&wallet=": "Checks that the wallet owns the name, and gives the exact message to sign.",
       "POST /api/asi": "Claim the inbox of a .asi name: {name, wallet, time, signature}.",
       "GET /api/inboxes": "Your plans and inboxes (token).",
       "POST /api/inboxes": "Add an inbox to a plan with room: {address, plan?} (token).",
@@ -273,6 +276,38 @@ async function body(req: Request): Promise<Record<string, unknown>> {
     if (b && typeof b === "object" && !Array.isArray(b)) return b as Record<string, unknown>;
   } catch {}
   throw new AuthError("Send a JSON object.");
+}
+
+// ---------------------------------------------------------------- GET the exact message to sign
+
+/** For browsers and agents without an address checksum: the text to sign, with the time in it. */
+function tokenMessageFor(url: URL): Response {
+  const wallet = url.searchParams.get("wallet") ?? "";
+  if (!isAddress(wallet, { strict: false })) return fail(400, "wallet: a 0x address.");
+  const time = now();
+  return json(200, { wallet: getAddress(wallet), time, message: tokenMessage(wallet, time), then: "POST /api/token {wallet, time, signature}" });
+}
+
+async function claimMessageFor(url: URL, env: Env): Promise<Response> {
+  const wallet = url.searchParams.get("wallet") ?? "";
+  if (!isAddress(wallet, { strict: false })) return fail(400, "wallet: a 0x address.");
+  let name: string, address: string;
+  try {
+    name = normalizeName(url.searchParams.get("name") ?? "");
+    address = asiAddress(name);
+  } catch (e) {
+    return fail(400, e instanceof AddressError ? e.message : "name: a .asi name, like johnny.asi.");
+  }
+  let owner: string | null;
+  try {
+    owner = await asiOwner(env, name);
+  } catch {
+    return fail(503, "Ethereum could not be read just now. Try again in a minute.");
+  }
+  if (!owner) return fail(404, `${name} is not registered, or it has expired.`);
+  if (owner !== wallet.toLowerCase()) return fail(403, `${name} is owned by another wallet. Connect the wallet that owns it.`);
+  const time = now();
+  return json(200, { name, inbox: address, wallet: getAddress(wallet), time, message: claimMessage(name, wallet, time), then: "POST /api/asi {name, wallet, time, signature}" });
 }
 
 async function newToken(req: Request, env: Env): Promise<Response> {
@@ -523,8 +558,15 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (path === "/api" && req.method === "GET") return json(200, about(env));
   if (path === "/api/check" && req.method === "GET") return check(url, env);
+  if (path === "/api/token/message" && req.method === "GET") return tokenMessageFor(url);
 
   const writes = ["/api/buy", "/api/token", "/api/asi"];
+  if (path === "/api/asi/message" && req.method === "GET") {
+    // It reads Ethereum, so it shares the write limit.
+    const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+    if (env.WRITES && !(await env.WRITES.limit({ key: ip })).success) return fail(429, "Too many requests. Wait a minute and try again.");
+    return claimMessageFor(url, env);
+  }
   if (req.method === "POST" && (writes.includes(path) || path.endsWith("/renew"))) {
     const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
     if (env.WRITES && !(await env.WRITES.limit({ key: ip })).success) return fail(429, "Too many requests. Wait a minute and try again.");

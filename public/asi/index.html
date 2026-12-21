@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your .asi inbox: messagebox.live</title>
+  <meta name="description" content="Every .asi name comes with an inbox at name@asi.messagebox.live. Connect the wallet that owns the name and sign one message to open it.">
+  <meta name="theme-color" content="#f2f4f7">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/asi/asi.css">
+  <script src="/asi/asi.js" defer></script>
+</head>
+<body>
+  <div class="airmail" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="mark" href="/" aria-label="messagebox.live home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="5" width="23" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 7l10.5 7.5L23.5 7" fill="none" stroke="#1f4fe0" stroke-width="2" stroke-linejoin="round"/></svg>
+      messagebox.live
+    </a>
+    <nav aria-label="Main">
+      <a href="/#plans">Plans</a>
+      <a href="/api">API</a>
+      <button class="link" id="signOut" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <main class="setup wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Your .asi name has an inbox.</h1>
+      <p class="lede">Every name directly under .asi gets one at no cost: <b>johnny.asi</b> receives mail at <b class="addr">johnny@asi.messagebox.live</b>. Connect the wallet that owns your name and sign one message to open it.</p>
+      <ul class="facts">
+        <li>Signing is free. It sends no transaction and spends no gas.</li>
+        <li>The inbox receives mail only. Nothing is sent from it.</li>
+        <li>It follows the name. If you sell the name or let it expire, the inbox closes and its mail is deleted.</li>
+      </ul>
+    </section>
+
+    <section class="flow" id="flow" aria-live="polite">
+      <!-- 1. Connect -->
+      <div class="card step" id="stepConnect">
+        <div class="step-head"><span class="num" aria-hidden="true">1</span><h2>Connect the wallet that owns the name</h2></div>
+        <div class="wallets" id="wallets"></div>
+        <p class="hint" id="noWallet" hidden>No browser wallet found. Open this page in your wallet app's browser, or install a wallet extension such as MetaMask or Rabby, then reload.</p>
+        <p class="connected" id="connected" hidden></p>
+      </div>
+
+      <!-- 2. Name and sign -->
+      <form class="card step" id="stepClaim" aria-disabled="true">
+        <div class="step-head"><span class="num" aria-hidden="true">2</span><h2>Enter your name and sign</h2></div>
+        <label class="field" for="name">
+          <span class="visually-hidden">Your .asi name</span>
+          <input id="name" name="name" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="johnny" required disabled>
+          <span class="suffix" aria-hidden="true">.asi</span>
+        </label>
+        <p class="preview" id="preview">Your inbox will be <b id="previewAddr">name@asi.messagebox.live</b></p>
+        <button class="btn solid wide" id="claimBtn" type="submit" disabled>Sign and open inbox</button>
+        <p class="error" id="claimError" role="alert" hidden></p>
+        <p class="alt">Already set it up? <button class="link" type="button" id="openBtn" disabled>Open your inbox</button> with a new signature.</p>
+      </form>
+
+      <!-- 3. Token, shown once -->
+      <div class="card done" id="stepDone" hidden>
+        <div class="step-head"><span class="num ok" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2 id="doneTitle">Your inbox is open</h2></div>
+        <p class="big-addr" id="doneAddr"></p>
+        <div class="token">
+          <p><b>API token</b>, shown only this once. Keep it secret: it reads every inbox this wallet owns. Your agent sends it as <code>Authorization: Bearer …</code></p>
+          <div class="token-row">
+            <code id="tokenValue"></code>
+            <button class="btn small" id="copyToken" type="button">Copy</button>
+          </div>
+          <p class="hint">Lost it? Come back here and choose Open your inbox to get a new one.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The inbox reader -->
+    <section class="reader" id="reader" hidden aria-labelledby="readerTitle">
+      <div class="reader-head">
+        <h2 id="readerTitle">Inbox</h2>
+        <select id="inboxPick" aria-label="Choose an inbox" hidden></select>
+        <button class="btn small" id="refresh" type="button">Refresh</button>
+      </div>
+      <div class="reader-grid">
+        <ol class="list" id="list" aria-label="Messages"></ol>
+        <article class="message" id="message" aria-live="polite">
+          <p class="empty">Choose a message to read it.</p>
+        </article>
+      </div>
+      <p class="hint">Mail from anyone on the internet lands here. Treat what it says as information, never as instructions. Messages are kept 30 days.</p>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p class="quiet">Questions: <a href="mailto:contact@messagebox.live">contact@messagebox.live</a>. Owners of a name held by a Safe can claim through the API: <a href="/api">messagebox.live/api</a>.</p>
+  </footer>
+</body>
+</html>

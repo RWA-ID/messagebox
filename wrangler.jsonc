@@ -9,8 +9,10 @@
   "preview_urls": false,
   // mppx loads the MCP SDK only for MCP transports, unused here.
   "alias": { "@modelcontextprotocol/sdk/types.js": "./src/no-mcp.ts" },
-  // The whole apex (Cloudflare makes its DNS record). Only /api exists so far.
+  // The whole apex (Cloudflare makes its DNS record).
   "routes": [{ "pattern": "messagebox.live", "custom_domain": true }],
+  // The website (public/) is served as static files; only /api reaches the Worker's code.
+  "assets": { "directory": "./public", "run_worker_first": ["/api", "/api/*"], "not_found_handling": "404-page" },
   "d1_databases": [{ "binding": "DB", "database_name": "messagebox", "database_id": "f27e09d2-19fd-40f2-811a-707f9abee4ae", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "MAIL", "bucket_name": "messagebox-mail" }],
   // Replay protection for MPP payments.
