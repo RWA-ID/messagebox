@@ -63,21 +63,32 @@
 .reader-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .reader-head h2 { font-size: clamp(24px, 4vw, 48px); margin-right: auto; overflow-wrap: anywhere; letter-spacing: -0.03em; }
 
-.reader-grid { display: grid; grid-template-columns: minmax(260px, 1fr) 1.6fr; min-height: 420px; background: var(--white); color: var(--navy); box-shadow: 14px 14px 0 var(--navy); }
-.list { list-style: none; margin: 0; padding: 0; border-right: 2px solid var(--navy); overflow-y: auto; max-height: 70vh; }
-.list button { display: grid; gap: 2px; width: 100%; padding: 16px 18px; background: none; border: 0; border-bottom: 1px solid #c9cee8; font: inherit; text-align: left; color: var(--navy); cursor: pointer; }
+/* A fixed-height mailbox: the list and the message scroll inside it, so opening mail never moves the page. */
+.reader-grid { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); height: min(620px, 78vh); background: var(--white); color: var(--navy); box-shadow: 14px 14px 0 var(--navy); }
+.list { list-style: none; margin: 0; padding: 0; border-right: 2px solid var(--navy); overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.list button { display: grid; gap: 3px; width: 100%; padding: 16px 18px 16px 15px; border-left: 3px solid transparent; background: none; border: 0; border-bottom: 1px solid #c9cee8; font: inherit; text-align: left; color: var(--navy); cursor: pointer; }
 .list button:hover { background: #f1f3ff; }
-.list button[aria-current="true"] { background: var(--yellow); }
-.list .from { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list button[aria-current="true"] { background: var(--yellow); border-left-color: var(--navy); }
+.list .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.list .from { min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .snip { font-size: 13px; color: #4a5384; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list .subj { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list .when { font-family: var(--mono); font-size: 12px; color: #4a5384; }
+.list .when { flex: none; font-family: var(--mono); font-size: 11px; color: #4a5384; }
 .list .empty-list { padding: 28px 18px; color: #4a5384; }
-.message { padding: 28px; overflow: auto; max-height: 70vh; display: grid; gap: 12px; align-content: start; }
-.message h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.message { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.msg-head { flex: none; display: grid; gap: 10px; padding: 26px 30px 20px; border-bottom: 2px solid var(--navy); }
+.msg-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 30px 32px; display: grid; gap: 18px; align-content: start; }
+.msg-from { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 14px; }
+.msg-from b { font-weight: 700; }
+.msg-from .addr { color: #4a5384; overflow-wrap: anywhere; }
+.msg-from time { font-family: var(--mono); font-size: 12px; color: #4a5384; }
+.message .back { display: none; justify-self: start; padding: 0; border: 0; background: none; font: 700 12px var(--mono); letter-spacing: .06em; color: var(--cobalt); cursor: pointer; }
+.message h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2vw, 26px); line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .message .meta { margin: 0; color: #4a5384; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; white-space: pre-line; }
 .message pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--sans); font-size: 16px; line-height: 1.65; }
 .message .atts { display: flex; flex-wrap: wrap; gap: 8px; }
-.message .empty { margin: 0; color: #4a5384; }
+.message .empty { margin: auto; display: grid; justify-items: center; gap: 14px; padding: 24px; color: #4a5384; text-align: center; }
+.message .empty svg { width: 64px; height: 46px; color: var(--cobalt); }
 .reader > .hint { color: var(--mist); }
 
 .foot { padding: 40px var(--pad) 60px; }
@@ -86,8 +97,13 @@
 @media (max-width: 900px) {
   .setup { grid-template-columns: 1fr; padding-top: 24px; }
   .intro { position: static; }
-  .reader-grid { grid-template-columns: 1fr; }
-  .list { border-right: 0; border-bottom: 2px solid var(--navy); max-height: 40vh; }
+  /* Phones: the list and the message take turns. */
+  .reader-grid { grid-template-columns: 1fr; height: min(640px, 80vh); }
+  .list { border-right: 0; }
+  .reader-grid.reading .list, .reader-grid:not(.reading) .message { display: none; }
+  .message .back { display: block; }
+  .msg-head { padding: 20px 20px 16px; }
+  .msg-body { padding: 20px 20px 28px; }
 }
 
 /* ------------------------------------------------------------ picker: the themed dropdown */

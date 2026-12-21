@@ -373,8 +373,27 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
 
   const when = (iso) => {
     const d = new Date(iso);
-    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   };
+  const shortWhen = (iso) => {
+    const d = new Date(iso);
+    return d.toDateString() === new Date().toDateString()
+      ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+      : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+  /** "Ana Diaz <ana@x.com>" → { name: "Ana Diaz", email: "ana@x.com" } */
+  const sender = (from) => {
+    const m = (from || "").match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+    return m && m[1] ? { name: m[1], email: m[2] } : { name: from || "(unknown sender)", email: "" };
+  };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const grid = document.querySelector(".reader-grid");
+  const ENVELOPE = '<svg viewBox="0 0 64 46" aria-hidden="true"><rect x="2.5" y="2.5" width="59" height="41" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 5l28 21L60 5" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
+  function emptyPane(text) {
+    const d = el("div", "empty"); d.innerHTML = ENVELOPE; d.append(el("span", null, text));
+    msgEl.replaceChildren(d);
+    grid.classList.remove("reading");
+  }
 
   async function loadMessages() {
     $("readerTitle").textContent = current;
@@ -390,6 +409,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
       }
       all.reverse(); // newest first
       list.replaceChildren();
+      emptyPane(all.length ? "Choose a message to read it." : "Your mail will show here.");
       if (!all.length) {
         list.append(Object.assign(document.createElement("li"), { className: "empty-list", textContent: `No mail yet. Send a test to ${current} and choose Refresh.` }));
       }
@@ -397,11 +417,10 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
         const li = document.createElement("li");
         const b = document.createElement("button");
         b.type = "button";
-        b.append(
-          Object.assign(document.createElement("span"), { className: "from", textContent: m.from || "(unknown sender)" }),
-          Object.assign(document.createElement("span"), { className: "subj", textContent: m.subject || "(no subject)" }),
-          Object.assign(document.createElement("span"), { className: "when", textContent: when(m.received_at) }),
-        );
+        const row1 = el("span", "row1");
+        row1.append(el("span", "from", sender(m.from).name), el("span", "when", shortWhen(m.received_at)));
+        b.append(row1, el("span", "subj", m.subject || "(no subject)"));
+        if (m.snippet) b.append(el("span", "snip", m.snippet));
         b.addEventListener("click", () => {
           list.querySelectorAll("button").forEach((x) => x.removeAttribute("aria-current"));
           b.setAttribute("aria-current", "true");
@@ -418,16 +437,29 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
   }
 
   async function openMessage(id) {
-    msgEl.replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "Opening…" }));
+    grid.classList.add("reading");
+    msgEl.replaceChildren(el("p", "empty", "Opening…"));
     try {
       const m = await api(`/api/inboxes/${encodeURIComponent(current)}/messages/${id}`, { token: session.token });
-      const h = Object.assign(document.createElement("h3"), { textContent: m.subject || "(no subject)" });
-      const meta = Object.assign(document.createElement("p"), { className: "meta", textContent: `From ${m.from}\n${when(m.received_at)}` });
+      const head = el("header", "msg-head");
+      const back = el("button", "back", "BACK TO INBOX"); back.type = "button";
+      back.addEventListener("click", () => {
+        list.querySelectorAll("button").forEach((x) => x.removeAttribute("aria-current"));
+        emptyPane("Choose a message to read it.");
+      });
+      const s = sender(m.from);
+      const from = el("p", "msg-from");
+      const who = el("span"); who.append(el("b", null, s.name));
+      if (s.email) who.append(el("span", "addr", ` <${s.email}>`));
+      const t = el("time", null, when(m.received_at)); t.dateTime = m.received_at;
+      from.append(who, t);
+      head.append(back, el("h3", null, m.subject || "(no subject)"), from);
       // Plain text only. An HTML-only message is shown as its text, with tags stripped by the browser's parser.
       let text = m.text;
       if (!text && m.html) text = new DOMParser().parseFromString(m.html, "text/html").body.textContent;
-      const body = Object.assign(document.createElement("pre"), { textContent: (text || "(This message has no text.)").trim() });
-      msgEl.replaceChildren(h, meta, body);
+      const body = el("div", "msg-body");
+      body.append(el("pre", null, (text || "(This message has no text.)").trim()));
+      msgEl.replaceChildren(head, body);
       if (m.attachments?.length) {
         const atts = Object.assign(document.createElement("div"), { className: "atts" });
         for (const a of m.attachments) {
@@ -435,7 +467,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
           btn.addEventListener("click", () => download(id, a));
           atts.append(btn);
         }
-        msgEl.append(atts);
+        body.append(atts);
       }
     } catch (e) {
       msgEl.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: e.message }));
