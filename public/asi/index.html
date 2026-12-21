@@ -5,32 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set up your .asi inbox: messagebox.live</title>
   <meta name="description" content="Every .asi name comes with an inbox at name@asi.messagebox.live. Connect the wallet that owns the name and sign one message to open it.">
-  <meta name="theme-color" content="#f2f4f7">
+  <meta name="theme-color" content="#1f3bff">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/asi/asi.css">
   <script src="/asi/asi.js" defer></script>
 </head>
 <body>
-  <div class="airmail" aria-hidden="true"></div>
-  <header class="bar">
-    <a class="mark" href="/" aria-label="messagebox.live home">
-      <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="5" width="23" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 7l10.5 7.5L23.5 7" fill="none" stroke="#1f4fe0" stroke-width="2" stroke-linejoin="round"/></svg>
-      messagebox.live
-    </a>
+  <header class="top">
+    <a class="logo" href="/">MESSAGEBOX<span>.LIVE</span></a>
     <nav aria-label="Main">
-      <a href="/#plans">Plans</a>
+      <a href="/#pricing">Plans</a>
       <a href="/api">API</a>
       <button class="link" id="signOut" hidden>Sign out</button>
     </nav>
   </header>
 
-  <main class="setup wrap">
+  <main class="setup">
     <section class="intro" aria-labelledby="title">
-      <h1 id="title">Your .asi name has an inbox.</h1>
+      <p class="tag">// free with every .asi name<span class="blink">_</span></p>
+      <h1 id="title">Your name<br><span class="yellow">has mail.</span></h1>
       <p class="lede">Every name directly under .asi gets one at no cost: <b>johnny.asi</b> receives mail at <b class="addr">johnny@asi.messagebox.live</b>. Connect the wallet that owns your name and sign one message to open it.</p>
       <ul class="facts">
         <li>Signing is free. It sends no transaction and spends no gas.</li>
@@ -94,7 +91,7 @@
     </section>
   </main>
 
-  <footer class="foot wrap">
+  <footer class="foot">
     <p class="quiet">Questions: <a href="mailto:contact@messagebox.live">contact@messagebox.live</a>. Owners of a name held by a Safe can claim through the API: <a href="/api">messagebox.live/api</a>.</p>
   </footer>
 </body>
