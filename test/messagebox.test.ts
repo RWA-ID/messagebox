@@ -142,6 +142,20 @@ describe("addresses", () => {
 // ---------------------------------------------------------------- buying
 
 describe("buying", () => {
+  it("one fixed-price URL per plan answers a bare probe with its 402 and Bazaar schema", async () => {
+    for (const [tier, price] of [["inbox", "5.00"], ["builder", "29.00"], ["fleet", "249.00"]]) {
+      const r = await call(`/api/buy/${tier}`, { method: "POST" });
+      expect(r.status).toBe(402);
+      const b = (await r.json()) as any;
+      expect(b.price_usd).toBe(price);
+      expect(b.resource.url).toBe(`https://messagebox.live/api/buy/${tier}`);
+      expect(b.extensions.bazaar.info.input).toMatchObject({ type: "http", method: "POST", bodyType: "json" });
+    }
+    const withBody = await call("/api/buy/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: "johnny" }) });
+    expect(((await withBody.json()) as any).extensions.bazaar.info.input.body).toEqual({ address: "johnny" });
+    expect((await call("/api/buy/nope", { method: "POST" })).status).toBe(404);
+  });
+
   it("quotes 402 with all rails, then sells an inbox and a token", async () => {
     const quote = await call("/api/buy?tier=inbox&address=johnny", { method: "POST" });
     expect(quote.status).toBe(402);

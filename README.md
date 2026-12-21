@@ -48,6 +48,7 @@ Plus addressing works: `johnny+shop@messagebox.live` reaches `johnny@`.
 | `GET /api` | The service, prices and limits |
 | `GET /api/check?address=` | Whether an address is free |
 | `POST /api/buy?tier=&address=` | Buy a plan: `inbox` (address required), `builder` or `fleet` |
+| `POST /api/buy/inbox`, `/api/buy/builder`, `/api/buy/fleet` | The same, one fixed-price URL per plan; the address goes in a JSON body `{"address": "johnny"}`. Described in [`/openapi.json`](https://messagebox.live/openapi.json); the 402 carries the x402 Bazaar extension. Listed on [x402scan](https://www.x402scan.com/server/321841b8-dcb5-4676-b963-f585b1e4552d). |
 | `GET /api/plans/{id}` | A plan's status |
 | `POST /api/plans/{id}/renew` | One more year, at the same price |
 | `GET /api/token/message?wallet=` | The exact message to sign for a new token |

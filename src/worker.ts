@@ -106,25 +106,36 @@ function describePlan(p: Plan) {
   };
 }
 
-async function buy(req: Request, url: URL, env: Env): Promise<Response> {
-  const tier = url.searchParams.get("tier");
-  if (!isTier(tier)) return fail(400, `tier: one of ${Object.keys(TIERS).join(", ")}.`);
+/**
+ * POST /api/buy?tier=…&address=…, or POST /api/buy/<tier> (`pathTier`) with the address in the query or
+ * a JSON body {"address": "…"}: one fixed-price URL per plan, for x402 indexes (openapi.json).
+ */
+async function buy(req: Request, url: URL, env: Env, pathTier?: string): Promise<Response> {
+  const tier = pathTier ?? url.searchParams.get("tier");
+  if (!isTier(tier)) return fail(pathTier ? 404 : 400, `tier: one of ${Object.keys(TIERS).join(", ")}.`);
+  let wanted = url.searchParams.get("address");
+  if (!wanted && pathTier && (req.headers.get("content-type") ?? "").includes("json")) {
+    const body = (await req.clone().json().catch(() => null)) as { address?: unknown } | null;
+    if (typeof body?.address === "string") wanted = body.address;
+  }
   let address: string | null = null;
-  if (url.searchParams.get("address")) {
+  if (wanted) {
     try {
-      address = paidAddress(url.searchParams.get("address")!);
+      address = paidAddress(wanted);
     } catch (e) {
       if (e instanceof AddressError) return fail(400, e.message);
       throw e;
     }
   }
-  if (tier === "inbox" && !address) return fail(400, "The inbox plan is one address: add &address=<name>.");
+  // The per-plan URL answers a bare probe with its price; a payment without an address is refused below, before it settles.
+  if (tier === "inbox" && !address && !pathTier) return fail(400, "The inbox plan is one address: add &address=<name>.");
   const local = address?.split("@")[0];
   const charge: Charge = {
-    url: `${ORIGIN}/api/buy?tier=${tier}${local ? `&address=${local}` : ""}`,
+    url: pathTier ? `${ORIGIN}/api/buy/${tier}` : `${ORIGIN}/api/buy?tier=${tier}${local ? `&address=${local}` : ""}`,
     scope: `buy:${tier}:${local ?? ""}`,
     cents: TIERS[tier].cents,
     description: `messagebox.live ${TIERS[tier].label}: ${TIERS[tier].inboxes} inbox${TIERS[tier].inboxes > 1 ? "es" : ""} for one year${address ? `, starting with ${address}` : ""}`,
+    bazaar: buyBazaar(tier, local, !!pathTier),
   };
   let payment: Payment | null;
   try {
@@ -133,6 +144,7 @@ async function buy(req: Request, url: URL, env: Env): Promise<Response> {
     if (e instanceof PaymentError) return paymentRequired(env, charge, e.message);
     throw e;
   }
+  if (tier === "inbox" && !address && payment) return fail(400, 'The inbox plan is one address: send {"address": "<name>"}. Nothing was charged.');
   if (!payment) {
     // Before asking for money: is the address there to buy? (A returning owner's own closed address passes later.)
     const row = address ? await getInbox(env, address) : null;
@@ -248,6 +260,57 @@ async function take(env: Env, id: string, kind: Kind, payment: Payment, charge: 
       : `Add inboxes: POST ${ORIGIN}/api/inboxes {"address": "name"} with Authorization: Bearer <token>.`,
     payment: { tx: result.tx, usd: usd(charge.cents), from: payment.payer },
   }, result.header ? Object.fromEntries([result.header]) : {});
+}
+
+/** The x402 Bazaar discovery extension for POST /api/buy, in the shape the official SDKs validate. */
+function buyBazaar(tier: Tier, local: string | undefined, path = false) {
+  const queryParams: Record<string, string> = { tier, ...(local ? { address: local } : {}) };
+  const body = path ? { address: local ?? (tier === "inbox" ? "mybot" : undefined) } : {};
+  return {
+    info: {
+      input: path
+        ? { type: "http", method: "POST", bodyType: "json", body: JSON.parse(JSON.stringify(body)) }
+        : { type: "http", method: "POST", queryParams, bodyType: "json", body: {} },
+      output: {
+        type: "json",
+        example: {
+          plan: { id: "a751ea64-…", tier, status: "active", inboxes: TIERS[tier].inboxes, price_usd: (TIERS[tier].cents / 100).toFixed(2), paid_until: "2027-12-21T00:00:00.000Z", renew_url: "https://messagebox.live/api/plans/<id>/renew" },
+          ...(local ? { inbox: `${local}@messagebox.live` } : {}),
+          token: "mb_…",
+          token_note: "Shown only once. It reads every inbox this wallet owns.",
+          next: "GET https://messagebox.live/api/inboxes/<address>/messages with Authorization: Bearer <token>",
+        },
+      },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { type: "string", const: "http" },
+            method: { type: "string", enum: ["POST"] },
+            ...(path ? {} : { queryParams: {
+              type: "object",
+              properties: {
+                tier: { type: "string", enum: Object.keys(TIERS), description: "inbox ($5/yr, 1 address), builder ($29/yr, 10) or fleet ($249/yr, 150)" },
+                address: { type: "string", description: "The inbox to create, e.g. mybot for mybot@messagebox.live. Required for tier=inbox." },
+              },
+              required: ["tier"],
+            } }),
+            bodyType: { type: "string", enum: ["json"] },
+            body: path
+              ? { type: "object", properties: { address: { type: "string", description: tier === "inbox" ? "The inbox to create: mybot for mybot@messagebox.live." : "Optional: the first inbox to create." } }, ...(tier === "inbox" ? { required: ["address"] } : {}) }
+              : { type: "object" },
+          },
+          required: ["type", "method", "bodyType", "body"],
+        },
+        output: { type: "object" },
+      },
+      required: ["input"],
+    },
+  };
 }
 
 /** Records a payment that landed. Safe to run twice: only the first run changes anything. */
@@ -581,6 +644,7 @@ export async function route(req: Request, env: Env): Promise<Response> {
   }
   try {
     if (path === "/api/buy") return req.method === "POST" ? await buy(req, url, env) : fail(405, "Use POST, with an x402 or MPP client.");
+    if (path.startsWith("/api/buy/") && path.split("/").length === 4) return req.method === "POST" ? await buy(req, url, env, path.split("/")[3]) : fail(405, "Use POST, with an x402 or MPP client.");
     if (path === "/api/token") return req.method === "POST" ? await newToken(req, env) : fail(405, "Use POST.");
     if (path === "/api/asi") return req.method === "POST" ? await claimAsi(req, env) : fail(405, "Use POST.");
     const p = /^\/api\/plans\/([0-9a-f]{32})(\/renew)?$/.exec(path);

@@ -27,7 +27,11 @@ export const rails = (env: Env): Rail[] => (env.USDG_ENABLED === "true" ? [BASE,
 export const railLabels = (env: Env) => [...rails(env).map((r) => `${r.label} (x402)`), "OUSD on Tempo (MPP)"];
 
 /** What the agent is paying for. `scope` ties an MPP payment to it. */
-export interface Charge { url: string; scope: string; cents: number; description: string }
+export interface Charge {
+  url: string; scope: string; cents: number; description: string;
+  /** The x402 Bazaar discovery extension (`extensions.bazaar`): how to call this endpoint, for indexes such as Agentic Market and x402scan. */
+  bazaar?: Record<string, unknown>;
+}
 
 /** "paid": the money moved. "refused": it did not and can't. "unknown": ask the chain later. */
 export type Settled = { outcome: "paid"; tx: string; header?: [string, string] } | { outcome: "refused"; reason: string } | { outcome: "unknown"; tx?: string };
@@ -84,6 +88,7 @@ export async function paymentRequired(env: Env, charge: Charge, error?: string, 
     error: error ?? "Payment required",
     resource: { url: charge.url, description: charge.description, mimeType: "application/json" },
     accepts: rails(env).map((r) => requirements(env, r, charge.cents)),
+    ...(charge.bazaar ? { extensions: { bazaar: charge.bazaar } } : {}),
   };
   const headers: Record<string, string> = { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(body as never), "Cache-Control": "no-store" };
   if (opts.x402Only) return Response.json({ ...body, price_usd: usd(charge.cents), pay_with: railLabels(env).filter((r) => r.includes("x402")) }, { status: 402, headers });
