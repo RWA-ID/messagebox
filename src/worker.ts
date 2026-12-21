@@ -308,8 +308,14 @@ async function claimMessageFor(url: URL, env: Env): Promise<Response> {
   }
   if (!owner) return fail(404, `${name} is not registered, or it has expired.`);
   if (owner !== wallet.toLowerCase()) return fail(403, `${name} is owned by another wallet. Connect the wallet that owns it.`);
+  // Already open for this wallet? Then a new token (POST /api/token) is all it needs; claiming again also works.
+  const row = await getInbox(env, address);
+  const ready = row?.status === "active" && row.owner === wallet.toLowerCase();
   const time = now();
-  return json(200, { name, inbox: address, wallet: getAddress(wallet), time, message: claimMessage(name, wallet, time), then: "POST /api/asi {name, wallet, time, signature}" });
+  return json(200, {
+    name, inbox: address, wallet: getAddress(wallet), ready, time, message: claimMessage(name, wallet, time),
+    then: ready ? "The inbox is already open. Get a new token with GET /api/token/message and POST /api/token, or claim again." : "POST /api/asi {name, wallet, time, signature}",
+  });
 }
 
 async function newToken(req: Request, env: Env): Promise<Response> {

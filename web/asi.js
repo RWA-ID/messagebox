@@ -98,6 +98,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     $("previewAddr").textContent = `${l || "name"}@asi.messagebox.live`;
     claimBtn.disabled = !wallet || !l;
     hideError();
+    scheduleCheck();
   });
 
   // ---------------------------------------------------------------- the picker (a themed dropdown)
@@ -223,6 +224,55 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
   function hideError() { $("claimError").hidden = true; }
   function busy(btn, on) { btn.classList.toggle("busy", on); btn.disabled = on; }
 
+  // ---------------------------------------------------------------- is this name's inbox already open?
+  // Asked as each name is chosen (and after typing pauses), before anyone signs. The same request
+  // also catches "owned by another wallet" early.
+  let checkTimer = null, checkSeq = 0, readyInbox = null;
+  function showReady(inbox) {
+    readyInbox = inbox;
+    const on = !!inbox;
+    $("readyCard").hidden = !on;
+    claimBtn.hidden = on;
+    $("preview").hidden = on;
+    if (on) $("readyAddr").textContent = inbox;
+  }
+  function scheduleCheck() {
+    clearTimeout(checkTimer);
+    showReady(null);
+    const l = label();
+    if (!wallet || !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(l)) return;
+    checkTimer = setTimeout(() => checkName(l), $("nameField").hidden ? 0 : 650);
+  }
+  async function checkName(l) {
+    const seq = ++checkSeq;
+    try {
+      const m = await api(`/api/asi/message?name=${encodeURIComponent(l + ".asi")}&wallet=${wallet}`);
+      if (seq !== checkSeq || l !== label()) return;
+      showReady(m.ready ? m.inbox : null);
+    } catch (e) {
+      if (seq !== checkSeq || l !== label()) return;
+      if (e.status === 403 || e.status === 404) showError(e.message); // not this wallet's name: say so before signing
+    }
+  }
+
+  $("readyOpen").addEventListener("click", async () => {
+    if (!wallet || !readyInbox) return;
+    hideError();
+    const btn = $("readyOpen");
+    busy(btn, true);
+    try {
+      // Signed in already during this visit, with this wallet: no new signature needed.
+      if (!(session?.token && session.wallet?.toLowerCase() === wallet.toLowerCase() && (await loadInboxes(readyInbox)))) {
+        await signIn(readyInbox);
+      }
+      $("reader").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    } catch (e) {
+      showError(e.message);
+    } finally {
+      busy(btn, false);
+    }
+  });
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!wallet || !label()) return;
@@ -234,6 +284,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
       const r = await api("/api/asi", { method: "POST", body: { name: m.name, wallet: m.wallet, time: m.time, signature } });
       start(r.token, m.wallet);
       showDone(r.inbox, r.token, "Your inbox is open");
+      showReady(r.inbox);
       loadInboxes(r.inbox);
     } catch (e) {
       showError(e.message);
@@ -242,17 +293,22 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     }
   });
 
+  /** A new token with one signature, then the wallet's inboxes (`prefer` first). */
+  async function signIn(prefer) {
+    const m = await api(`/api/token/message?wallet=${wallet}`);
+    const signature = await sign(m.message);
+    const r = await api("/api/token", { method: "POST", body: { wallet: m.wallet, time: m.time, signature } });
+    start(r.token, m.wallet);
+    const n = await loadInboxes(prefer);
+    if (!n) throw new Error("This wallet has no open inbox yet. Choose your name above and Sign and open inbox.");
+    showDone(null, r.token, "Signed in");
+  }
+
   openBtn.addEventListener("click", async () => {
     if (!wallet) return;
     hideError(); openBtn.disabled = true;
     try {
-      const m = await api(`/api/token/message?wallet=${wallet}`);
-      const signature = await sign(m.message);
-      const r = await api("/api/token", { method: "POST", body: { wallet: m.wallet, time: m.time, signature } });
-      start(r.token, m.wallet);
-      const n = await loadInboxes();
-      if (!n) showError("This wallet has no open inbox yet. Enter your name above and choose Sign and open inbox.");
-      else showDone(null, r.token, "Signed in");
+      await signIn();
     } catch (e) {
       showError(e.message);
     } finally {

@@ -120,3 +120,17 @@
 /* The inbox switcher sits on the dark band: same look, smaller. */
 .reader-head .picker { min-width: min(420px, 100%); }
 .reader-head .picker-btn { font-size: 16px; padding: 10px 14px; border-color: var(--white); }
+
+/* ------------------------------------------------------------ "Your inbox is ready" */
+.card.ready { background: var(--navy); color: var(--white); box-shadow: 14px 14px 0 var(--yellow); grid-template-columns: auto 1fr; align-items: center; gap: 28px; animation: pop .5s cubic-bezier(.22,1,.36,1) both; }
+.ready-art { display: flex; align-items: center; gap: 10px; color: var(--yellow); }
+.ready-arrow { width: 54px; height: 34px; animation: nudge 1.6s cubic-bezier(.45,0,.55,1) infinite; }
+.ready-env { width: 76px; height: 55px; color: var(--yellow); }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
+.ready-body { display: grid; gap: 12px; min-width: 0; }
+.ready-body h2 { font-size: clamp(20px, 2.2vw, 26px); letter-spacing: -0.02em; }
+.card.ready .big-addr { color: var(--yellow); }
+.ready-note { margin: 0; color: var(--lilac); font-size: 15px; }
+.card.ready .btn.yellow-bg:hover { box-shadow: 4px 4px 0 var(--white); }
+@media (max-width: 560px) { .card.ready { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ready-arrow { animation: none; } }

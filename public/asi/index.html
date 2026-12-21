@@ -61,6 +61,20 @@
         <p class="alt">Already set it up? <button class="link" type="button" id="openBtn" disabled>Open your inbox</button> with a new signature.</p>
       </form>
 
+      <!-- Shown instead of signing up when the chosen name's inbox is already open -->
+      <div class="card ready" id="readyCard" hidden aria-live="polite">
+        <div class="ready-art" aria-hidden="true">
+          <svg class="ready-arrow" viewBox="0 0 64 40"><path d="M2 20h50M40 6l14 14-14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square"/></svg>
+          <svg class="ready-env" viewBox="0 0 72 52"><rect x="3" y="3" width="66" height="46" fill="#fff" stroke="currentColor" stroke-width="5"/><path d="M5 6l31 23L67 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="miter"/></svg>
+        </div>
+        <div class="ready-body">
+          <h2>Your inbox is ready</h2>
+          <p class="big-addr" id="readyAddr"></p>
+          <p class="ready-note" id="readyNote">This name's inbox is already set up. Open it to read its mail.</p>
+          <button class="btn yellow-bg wide" id="readyOpen" type="button">Open inbox</button>
+        </div>
+      </div>
+
       <!-- 3. Token, shown once -->
       <div class="card done" id="stepDone" hidden>
         <div class="step-head"><span class="num ok" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2 id="doneTitle">Your inbox is open</h2></div>

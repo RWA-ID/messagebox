@@ -346,8 +346,10 @@ describe(".asi inboxes", () => {
     const lower = PAYER.address.toLowerCase(); // browser wallets report lowercase addresses
     const m = (await (await call(`/api/asi/message?name=johnny.asi&wallet=${lower}`)).json()) as any;
     expect(m.inbox).toBe("johnny@asi.messagebox.live");
+    expect(m.ready).toBe(false);
     const r = await call("/api/asi", { method: "POST", body: JSON.stringify({ name: m.name, wallet: m.wallet, time: m.time, signature: await sign(PAYER, m.message) }) });
     expect(r.status).toBe(201);
+    expect(((await (await call(`/api/asi/message?name=johnny.asi&wallet=${lower}`)).json()) as any).ready).toBe(true);
     const t = (await (await call(`/api/token/message?wallet=${lower}`)).json()) as any;
     const n = await call("/api/token", { method: "POST", body: JSON.stringify({ wallet: t.wallet, time: t.time, signature: await sign(PAYER, t.message) }) });
     const { token } = (await n.json()) as any;
