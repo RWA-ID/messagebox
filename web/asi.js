@@ -13,6 +13,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
   const KEY = "mb-session"; // { token, wallet } for this tab only
 
   let provider = null, wallet = null, session = null;
+  let namesFor = null; // the wallet whose .asi names the picker shows
   try { session = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch { session = null; }
 
   // ---------------------------------------------------------------- API
@@ -73,7 +74,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
 
   function showConnected() {
     const c = $("connected");
-    if (!wallet) { c.hidden = true; walletsEl.hidden = false; enableClaim(false); return; }
+    if (!wallet) { c.hidden = true; walletsEl.hidden = false; enableClaim(false); namesFor = null; return; }
     walletsEl.hidden = true;
     c.hidden = false;
     c.replaceChildren("Connected: ", Object.assign(document.createElement("span"), { className: "mono", textContent: short(wallet) }), " ");
@@ -81,6 +82,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     change.addEventListener("click", () => appkit.open({ view: "Account" }));
     c.append(change);
     enableClaim(true);
+    loadNames();
   }
 
   // ---------------------------------------------------------------- 2. name and sign
@@ -97,6 +99,125 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     claimBtn.disabled = !wallet || !l;
     hideError();
   });
+
+  // ---------------------------------------------------------------- the picker (a themed dropdown)
+  /** A button that opens a list of options. Keyboard: arrows, Home/End, Enter or Space, Escape. */
+  function makePicker(root, { label, onChange }) {
+    const id = root.id;
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "picker-btn" });
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", label);
+    const text = document.createElement("span");
+    const chev = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chev.setAttribute("viewBox", "0 0 16 16"); chev.setAttribute("aria-hidden", "true");
+    chev.innerHTML = '<path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>';
+    btn.append(text, chev);
+    const ul = Object.assign(document.createElement("ul"), { className: "picker-list", id: `${id}-list` });
+    ul.setAttribute("role", "listbox"); ul.tabIndex = -1; ul.hidden = true;
+    btn.setAttribute("aria-controls", ul.id);
+    root.replaceChildren(btn, ul);
+    let items = [], value = null, active = -1;
+
+    const render = () => {
+      const cur = items.find((i) => i.value === value);
+      text.textContent = cur ? cur.label : label;
+      ul.querySelectorAll("li").forEach((li, n) => {
+        li.setAttribute("aria-selected", String(items[n].value === value));
+        li.classList.toggle("active", n === active);
+      });
+    };
+    const close = (focus) => { ul.hidden = true; btn.setAttribute("aria-expanded", "false"); root.classList.remove("open"); if (focus) btn.focus(); };
+    const open = () => {
+      if (!items.length) return;
+      ul.hidden = false; btn.setAttribute("aria-expanded", "true"); root.classList.add("open");
+      active = Math.max(0, items.findIndex((i) => i.value === value));
+      render(); ul.focus();
+      ul.children[active]?.scrollIntoView({ block: "nearest" });
+    };
+    const choose = (n) => { const it = items[n]; if (!it) return; value = it.value; render(); close(true); onChange(it.value); };
+
+    btn.addEventListener("click", () => (ul.hidden ? open() : close()));
+    btn.addEventListener("keydown", (e) => { if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); open(); } });
+    ul.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") active = Math.min(items.length - 1, active + 1);
+      else if (e.key === "ArrowUp") active = Math.max(0, active - 1);
+      else if (e.key === "Home") active = 0;
+      else if (e.key === "End") active = items.length - 1;
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return choose(active); }
+      else if (e.key === "Escape" || e.key === "Tab") return close(e.key === "Escape");
+      else return;
+      e.preventDefault(); render(); ul.children[active]?.scrollIntoView({ block: "nearest" });
+    });
+    document.addEventListener("pointerdown", (e) => { if (!root.contains(e.target)) close(false); });
+
+    return {
+      set(list, selected) {
+        items = list; value = selected ?? list[0]?.value ?? null;
+        ul.replaceChildren(...list.map((it, n) => {
+          const li = document.createElement("li");
+          li.setAttribute("role", "option"); li.id = `${id}-opt-${n}`;
+          li.textContent = it.label;
+          if (it.note) li.append(Object.assign(document.createElement("small"), { textContent: it.note }));
+          li.addEventListener("click", () => choose(n));
+          li.addEventListener("pointermove", () => { active = n; render(); });
+          return li;
+        }));
+        render();
+      },
+      get value() { return value; },
+    };
+  }
+
+  // ---------------------------------------------------------------- the wallet's .asi names
+  // The same index asinames.xyz uses: the asi-names MCP's list_names (the browser's RPC can't scan old logs).
+  const TYPE_OTHER = "__other__";
+  const namePicker = makePicker($("namePicker"), {
+    label: "Choose a name",
+    onChange: (v) => {
+      const other = v === TYPE_OTHER;
+      $("nameField").hidden = !other;
+      nameEl.value = other ? "" : v.replace(/\.asi$/, "");
+      nameEl.dispatchEvent(new Event("input"));
+      if (other) nameEl.focus();
+    },
+  });
+  async function loadNames() {
+    if (!wallet || namesFor === wallet) return;
+    namesFor = wallet;
+    const hint = $("namesHint");
+    hint.hidden = false; hint.textContent = "Looking up the .asi names in this wallet…";
+    let names = [];
+    try {
+      const res = await fetch("https://mcp.asinames.xyz/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_names", arguments: { address: wallet } } }),
+      });
+      const body = await res.json();
+      const data = JSON.parse(body.result?.content?.[0]?.text ?? "{}");
+      if (body.result?.isError || !Array.isArray(data.names)) throw new Error(data.error || "no list");
+      // Only names directly under .asi with email-safe labels have an inbox.
+      names = data.names.map((n) => n.name).filter((n) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.asi$/.test(n)).sort();
+    } catch {
+      if (namesFor !== wallet) return;
+      hint.textContent = "Couldn't list this wallet's names just now. Type your name instead.";
+      $("namePicker").hidden = true; $("nameField").hidden = false;
+      return;
+    }
+    if (namesFor !== wallet) return; // the wallet changed meanwhile
+    if (!names.length) {
+      hint.textContent = "No .asi names found in this wallet. If yours is newly registered, type it below.";
+      $("namePicker").hidden = true; $("nameField").hidden = false;
+      return;
+    }
+    hint.hidden = true;
+    $("namePicker").hidden = false;
+    namePicker.set([...names.map((n) => ({ value: n, label: n })), { value: TYPE_OTHER, label: "Type another name…" }], names[0]);
+    $("nameField").hidden = true;
+    nameEl.value = names[0].replace(/\.asi$/, "");
+    nameEl.dispatchEvent(new Event("input"));
+  }
 
   function showError(msg) { const e = $("claimError"); e.textContent = msg; e.hidden = false; }
   function hideError() { $("claimError").hidden = true; }
@@ -171,7 +292,8 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
   });
 
   // ---------------------------------------------------------------- reader
-  const pick = $("inboxPick"), list = $("list"), msgEl = $("message");
+  const list = $("list"), msgEl = $("message");
+  const inboxPicker = makePicker($("inboxPicker"), { label: "Choose an inbox", onChange: (v) => { current = v; loadMessages(); } });
   let current = null;
 
   async function loadInboxes(prefer) {
@@ -184,15 +306,13 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     }
     const open = r.inboxes.filter((i) => i.status === "active");
     if (!open.length) return 0;
-    pick.replaceChildren(...open.map((i) => new Option(i.address, i.address)));
-    pick.hidden = open.length < 2;
     current = open.find((i) => i.address === prefer)?.address || open[0].address;
-    pick.value = current;
+    inboxPicker.set(open.map((i) => ({ value: i.address, label: i.address })), current);
+    $("inboxPicker").hidden = open.length < 2;
     $("reader").hidden = false;
     await loadMessages();
     return open.length;
   }
-  pick.addEventListener("change", () => { current = pick.value; loadMessages(); });
   $("refresh").addEventListener("click", () => loadMessages());
 
   const when = (iso) => {

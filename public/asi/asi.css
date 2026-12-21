@@ -59,10 +59,10 @@
 .token-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--yellow); }
 .done .hint { color: var(--navy); }
 
-.reader { grid-column: 1 / -1; display: grid; gap: 20px; padding-top: 40px; animation: pop .6s cubic-bezier(.22,1,.36,1) both; }
+.reader { display: grid; gap: 20px; padding: 72px var(--pad) 40px; margin-top: 40px; border-top: 2px solid var(--white); animation: pop .6s cubic-bezier(.22,1,.36,1) both; }
 .reader-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .reader-head h2 { font-size: clamp(24px, 4vw, 48px); margin-right: auto; overflow-wrap: anywhere; letter-spacing: -0.03em; }
-.reader-head select { font: inherit; padding: 10px 14px; border: 2px solid var(--white); background: var(--navy); color: var(--white); }
+
 .reader-grid { display: grid; grid-template-columns: minmax(260px, 1fr) 1.6fr; min-height: 420px; background: var(--white); color: var(--navy); box-shadow: 14px 14px 0 var(--navy); }
 .list { list-style: none; margin: 0; padding: 0; border-right: 2px solid var(--navy); overflow-y: auto; max-height: 70vh; }
 .list button { display: grid; gap: 2px; width: 100%; padding: 16px 18px; background: none; border: 0; border-bottom: 1px solid #c9cee8; font: inherit; text-align: left; color: var(--navy); cursor: pointer; }
@@ -89,3 +89,34 @@
   .reader-grid { grid-template-columns: 1fr; }
   .list { border-right: 0; border-bottom: 2px solid var(--navy); max-height: 40vh; }
 }
+
+/* ------------------------------------------------------------ picker: the themed dropdown */
+.picker { position: relative; }
+.picker-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 14px 16px; border: 2px solid var(--navy); background: #f1f3ff; color: var(--navy); cursor: pointer;
+  font-family: var(--display); font-weight: 700; font-size: clamp(20px, 2.6vw, 28px); letter-spacing: -0.02em; text-align: left;
+  transition: box-shadow .15s, background .15s;
+}
+.picker-btn:hover, .picker.open .picker-btn { background: var(--white); box-shadow: 6px 6px 0 var(--cobalt); }
+.picker-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-btn svg { width: 18px; height: 18px; flex: none; color: var(--cobalt); transition: transform .2s; }
+.picker.open .picker-btn svg { transform: rotate(180deg); }
+.picker-list {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 8px); margin: 0; padding: 6px; list-style: none;
+  background: var(--white); border: 2px solid var(--navy); box-shadow: 8px 8px 0 var(--navy);
+  max-height: 300px; overflow-y: auto; outline: none; animation: drop .16s ease-out;
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+.picker-list li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 12px 12px; cursor: pointer; color: var(--navy);
+  font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em;
+}
+.picker-list li.active { background: var(--yellow); }
+.picker-list li[aria-selected="true"]::after { content: "✓"; font-family: var(--sans); color: var(--cobalt); }
+.picker-list li:last-child:not(:first-child) { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--cobalt); border-top: 1px solid #c9cee8; margin-top: 4px; }
+.picker-list small { font-family: var(--mono); font-size: 12px; font-weight: 400; color: #4a5384; }
+/* The inbox switcher sits on the dark band: same look, smaller. */
+.reader-head .picker { min-width: min(420px, 100%); }
+.reader-head .picker-btn { font-size: 16px; padding: 10px 14px; border-color: var(--white); }

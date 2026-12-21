@@ -24,7 +24,8 @@
     </nav>
   </header>
 
-  <main class="setup">
+  <main>
+  <div class="setup">
     <section class="intro" aria-labelledby="title">
       <p class="tag">// free with every .asi name<span class="blink">_</span></p>
       <h1 id="title">Your name<br><span class="yellow">has mail.</span></h1>
@@ -46,8 +47,10 @@
 
       <!-- 2. Name and sign -->
       <form class="card step" id="stepClaim" aria-disabled="true">
-        <div class="step-head"><span class="num" aria-hidden="true">2</span><h2>Enter your name and sign</h2></div>
-        <label class="field" for="name">
+        <div class="step-head"><span class="num" aria-hidden="true">2</span><h2>Choose your name and sign</h2></div>
+        <div class="picker" id="namePicker" hidden></div>
+        <p class="hint" id="namesHint" hidden></p>
+        <label class="field" for="name" id="nameField">
           <span class="visually-hidden">Your .asi name</span>
           <input id="name" name="name" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="johnny" required disabled>
           <span class="suffix" aria-hidden="true">.asi</span>
@@ -73,11 +76,13 @@
       </div>
     </section>
 
-    <!-- The inbox reader -->
+  </div>
+
+    <!-- The inbox reader: its own full-width section, below the setup grid -->
     <section class="reader" id="reader" hidden aria-labelledby="readerTitle">
       <div class="reader-head">
         <h2 id="readerTitle">Inbox</h2>
-        <select id="inboxPick" aria-label="Choose an inbox" hidden></select>
+        <div class="picker" id="inboxPicker" hidden></div>
         <button class="btn small" id="refresh" type="button">Refresh</button>
       </div>
       <div class="reader-grid">
