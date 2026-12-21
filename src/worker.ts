@@ -8,6 +8,7 @@ import { asiOwner, normalizeName } from "./asi.js";
 import { AuthError, checkSigned, claimMessage, issueToken, readSigned, tokenMessage, tokenOwner } from "./auth.js";
 import { ASI_CHECK_S, ASI_DOMAIN, GRACE_S, LIMITS, ORIGIN, ROOT_DOMAIN, SIGNATURE_S, TIERS, YEAR_S, iso, isTier, now, usd, type Env, type Tier } from "./config.js";
 import { mailKey, receive, type IncomingMail } from "./mail.js";
+import { handleMcp } from "./mcp.js";
 import { getAddress, isAddress } from "viem";
 import { PaymentError, lookUp, paymentRequired, railLabels, readPayment, type Charge, type OpenPayment, type Payment } from "./payments.js";
 
@@ -16,8 +17,8 @@ export class MppxStore extends Store.DurableObjectStore {}
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, PAYMENT-SIGNATURE, X-PAYMENT",
-  "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, WWW-Authenticate",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, PAYMENT-SIGNATURE, X-PAYMENT, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, WWW-Authenticate, Mcp-Session-Id, Mcp-Protocol-Version",
 };
 const json = (status: number, data: unknown, headers: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -42,6 +43,7 @@ function about(env: Env) {
     plans: Object.entries(TIERS).map(([tier, t]) => ({ tier, inboxes: t.inboxes, usd_per_year: usd(t.cents) })),
     asi: `Own a .asi name? Its inbox is included: <name>@${ASI_DOMAIN}. POST /api/asi with a signature from the wallet that owns the name.`,
     pay_with: railLabels(env),
+    mcp: `${ORIGIN}/mcp (Streamable HTTP, no auth): the same API as MCP tools.`,
     limits: { storage_mb_per_inbox: LIMITS.storageBytes / 1024 / 1024, max_message_mb: LIMITS.messageBytes / 1024 / 1024, messages_per_day_per_inbox: LIMITS.messagesPerDay, messages_kept_days: LIMITS.keepDays },
     steps: [
       `1. Check an address: GET ${ORIGIN}/api/check?address=johnny`,
@@ -552,7 +554,7 @@ export async function tidy(env: Env) {
 
 // ---------------------------------------------------------------- routes
 
-async function route(req: Request, env: Env): Promise<Response> {
+export async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
@@ -604,7 +606,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     let res: Response;
     try {
-      res = await route(req, env);
+      const path = new URL(req.url).pathname.replace(/\/+$/, "");
+      res = path === "/mcp" && req.method !== "OPTIONS" ? await handleMcp(req, env, route) : await route(req, env);
     } catch (e) {
       console.error("unhandled", String(e));
       res = fail(502, "Something went wrong on our side. If you had already sent a payment, check the status before paying again.");

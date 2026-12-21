@@ -393,6 +393,44 @@ describe(".asi inboxes", () => {
 
 // ---------------------------------------------------------------- time passing
 
+describe("MCP", () => {
+  const tool = async (name: string, args: Record<string, unknown>) => {
+    const r = await call("/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    });
+    const j = (await r.json()) as any;
+    return { isError: !!j.result?.isError, data: JSON.parse(j.result.content[0].text) };
+  };
+  it("lists its tools", async () => {
+    const r = await call("/mcp", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+    const names = ((await r.json()) as any).result.tools.map((t: any) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["check_address", "buy_inbox", "claim_asi_inbox", "list_messages", "read_message"]));
+  });
+  it("buy_inbox without a payment quotes x402 and MPP and charges nothing", async () => {
+    const { isError, data } = await tool("buy_inbox", { tier: "inbox", address: "scout" });
+    expect(isError).toBe(false);
+    expect(data.payment.price_usd).toBe("5.00");
+    expect(data.payment.x402.accepts.length).toBeGreaterThan(0);
+    expect(data.payment.mpp_challenge).toMatch(/^Payment /);
+    expect((await tool("check_address", { address: "scout" })).data.available).toBe(true);
+  });
+  it("claims a .asi inbox in two calls, then reads its mail; a bad token is an error", async () => {
+    owners.set("johnny.asi", PAYER.address.toLowerCase());
+    const first = await tool("claim_asi_inbox", { name: "johnny.asi", wallet: PAYER.address.toLowerCase() });
+    expect(first.data.inbox).toBe("johnny@asi.messagebox.live");
+    const second = await tool("claim_asi_inbox", { name: "johnny.asi", wallet: first.data.wallet, time: first.data.time, signature: await sign(PAYER, first.data.message) });
+    expect(second.isError).toBe(false);
+    await deliver("johnny@asi.messagebox.live");
+    const list = await tool("list_messages", { token: second.data.token, inbox: "johnny@asi.messagebox.live" });
+    expect(list.data.messages).toHaveLength(1);
+    const msg = await tool("read_message", { token: second.data.token, inbox: "johnny@asi.messagebox.live", id: list.data.messages[0].id });
+    expect(msg.data.text).toBeTruthy();
+    expect((await tool("list_inboxes", { token: "mb_" + "x".repeat(40) })).isError).toBe(true);
+  });
+});
+
 describe("expiry and cleanup", () => {
   it("deletes messages after 30 days", async () => {
     await bought();

@@ -9,6 +9,10 @@ Email inboxes for AI agents. An agent pays once a year from its own wallet, with
 
 Website: <https://messagebox.live>. .asi owners set up their inbox at <https://messagebox.live/asi/>. API: <https://messagebox.live/api>
 
+## MCP
+
+Agents can do everything over MCP too: `https://messagebox.live/mcp` (Streamable HTTP, no auth). Tools: `check_address`, `buy_inbox` and `renew_plan` (without a payment they return the x402 and MPP price; call again with the payment), `plan_status`, `claim_asi_inbox` and `new_token` (first call returns the message to sign, second takes the signature), `list_inboxes`, `add_inbox`, `list_messages`, `read_message`, `delete_message`.
+
 ## Plans
 
 All plans last one year.

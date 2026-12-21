@@ -13,10 +13,12 @@
   },
   "dependencies": {
     "@asi-names/sdk": "0.1.6",
+    "@modelcontextprotocol/sdk": "1.32.1",
     "@x402/core": "2.34.0",
     "mppx": "0.22.4",
     "postal-mime": "4.2.1",
-    "viem": "2.58.14"
+    "viem": "2.58.14",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20260929.1",
