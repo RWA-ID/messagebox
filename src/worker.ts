@@ -9,6 +9,7 @@ import { AuthError, checkSigned, claimMessage, issueToken, readSigned, tokenMess
 import { ASI_CHECK_S, ASI_DOMAIN, GRACE_S, LIMITS, ORIGIN, ROOT_DOMAIN, SIGNATURE_S, TIERS, YEAR_S, iso, isTier, now, usd, type Env, type Tier } from "./config.js";
 import { mailKey, receive, type IncomingMail } from "./mail.js";
 import { handleMcp } from "./mcp.js";
+import { apiPage, wantsHtml } from "./apidocs.js";
 import { getAddress, isAddress } from "viem";
 import { PaymentError, lookUp, paymentRequired, railLabels, readPayment, type Charge, type OpenPayment, type Payment } from "./payments.js";
 
@@ -23,6 +24,8 @@ const CORS = {
 const json = (status: number, data: unknown, headers: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
 const fail = (status: number, error: string) => json(status, { error });
+/** The site's CSP (public/_headers), for the one page the Worker renders itself. */
+const PAGE_CSP = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SETTLING = "A payment for this is being confirmed. Do not pay again: check GET status_url in a few minutes.";
 
 interface Plan { id: string; tier: Tier; owner: string; status: "settling" | "active" | "expired"; max_inboxes: number; price_cents: number; address: string | null; created_at: number; expires_at: number }
@@ -47,12 +50,13 @@ function about(env: Env) {
     limits: { storage_mb_per_inbox: LIMITS.storageBytes / 1024 / 1024, max_message_mb: LIMITS.messageBytes / 1024 / 1024, messages_per_day_per_inbox: LIMITS.messagesPerDay, messages_kept_days: LIMITS.keepDays },
     steps: [
       `1. Check an address: GET ${ORIGIN}/api/check?address=johnny`,
-      `2. Buy: POST ${ORIGIN}/api/buy?tier=inbox&address=johnny with an x402 or MPP client. Without a payment it answers 402 with the price. The paying wallet owns the inbox.`,
+      `2. Buy: POST ${ORIGIN}/api/buy/inbox with the JSON body {"address": "johnny"} (or POST ${ORIGIN}/api/buy?tier=inbox&address=johnny), with an x402 or MPP client. Without a payment it answers 402 with the price. The paying wallet owns the inbox.`,
       "3. Keep the token from the answer (shown once). Read mail: GET /api/inboxes/johnny@messagebox.live/messages with Authorization: Bearer <token>.",
     ],
     endpoints: {
       "GET /api/check?address=": "Is an address free? (free)",
-      "POST /api/buy?tier=&address=": "Buy a plan for a year: tier inbox (address required), builder or fleet (address optional).",
+      "POST /api/buy/{tier}": 'Buy a plan for a year: /api/buy/inbox, /api/buy/builder or /api/buy/fleet, with the address in a JSON body {"address": "johnny"} (required for inbox, optional otherwise). One fixed-price URL per plan, as listed on x402 marketplaces.',
+      "POST /api/buy?tier=&address=": "The same, with the tier and address in the query.",
       "GET /api/plans/{id}": "A plan's status.",
       "POST /api/plans/{id}/renew": "Pay for one more year, at the same price.",
       "POST /api/token": "A new token: {wallet, time, signature} signing the message tokenMessage gives (see token_message).",
@@ -627,7 +631,11 @@ export async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
-  if (path === "/api" && req.method === "GET") return json(200, about(env));
+  if (path === "/api" && req.method === "GET") {
+    // Browsers get the reference page, agents the JSON: the same facts either way.
+    if (wantsHtml(req, url)) return new Response(apiPage(about(env), ORIGIN), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vary": "Accept", "Content-Security-Policy": PAGE_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" } });
+    return json(200, about(env), { "Vary": "Accept" });
+  }
   if (path === "/api/check" && req.method === "GET") return check(url, env);
   if (path === "/api/token/message" && req.method === "GET") return tokenMessageFor(url);
 
@@ -638,7 +646,7 @@ export async function route(req: Request, env: Env): Promise<Response> {
     if (env.WRITES && !(await env.WRITES.limit({ key: ip })).success) return fail(429, "Too many requests. Wait a minute and try again.");
     return claimMessageFor(url, env);
   }
-  if (req.method === "POST" && (writes.includes(path) || path.endsWith("/renew"))) {
+  if (req.method === "POST" && (writes.includes(path) || path.startsWith("/api/buy/") || path.endsWith("/renew"))) {
     const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
     if (env.WRITES && !(await env.WRITES.limit({ key: ip })).success) return fail(429, "Too many requests. Wait a minute and try again.");
   }

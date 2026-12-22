@@ -476,3 +476,24 @@ describe("expiry and cleanup", () => {
     expect(env.DB.raw.prepare("SELECT expires_at FROM plans").get().expires_at).toBe(before + YEAR_S);
   });
 });
+
+describe("GET /api", () => {
+  it("answers agents with JSON and browsers with the reference page", async () => {
+    const data = await call("/api");
+    expect(data.headers.get("content-type")).toContain("application/json");
+    expect(data.headers.get("vary")).toBe("Accept");
+    const about = (await data.json()) as { endpoints: Record<string, string> };
+    expect(Object.keys(about.endpoints)).toContain("POST /api/buy/{tier}");
+
+    const page = await call("/api", { headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" } });
+    expect(page.headers.get("content-type")).toContain("text/html");
+    expect(page.headers.get("content-security-policy")).toContain("default-src 'none'");
+    const html = await page.text();
+    expect(html).toContain("POST /api/buy/inbox");
+    expect(html).toContain("/api/buy/{tier}");
+    expect(html).not.toContain("<script");
+
+    const forced = await call("/api?format=json", { headers: { Accept: "text/html" } });
+    expect(forced.headers.get("content-type")).toContain("application/json");
+  });
+});

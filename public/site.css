@@ -71,7 +71,6 @@ h2 { font-size: clamp(40px, 5vw, 72px); line-height: .95; letter-spacing: -0.04e
 @keyframes tilt { from { transform: translateY(120px) rotate(-10deg) scale(.85); opacity: .4; } }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes blink { 50% { opacity: 0; } }
-@keyframes orbit { to { transform: rotate(360deg); } }
 @keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.97); } }
 
 .blink { animation: blink 1s steps(1) infinite; }
