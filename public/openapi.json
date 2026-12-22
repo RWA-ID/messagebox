@@ -15,6 +15,11 @@
       "url": "https://messagebox.live"
     }
   ],
+  "x-discovery": {
+    "ownershipProofs": [
+      "0xea74adf1eb9e9453214540947be4ea29e73be1e3fe3d41d5eb4ef311e9a51ea465ba67c23ec6c4688762332701955b2f760f07e66ef912b517cbc5e107101f9b1b"
+    ]
+  },
   "paths": {
     "/api/buy/inbox": {
       "post": {
