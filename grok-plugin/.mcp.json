@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "messagebox-live": {
+      "type": "http",
+      "url": "https://messagebox.live/mcp"
+    }
+  }
+}
