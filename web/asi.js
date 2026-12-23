@@ -419,7 +419,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
         b.type = "button";
         const row1 = el("span", "row1");
         row1.append(el("span", "from", sender(m.from).name), el("span", "when", shortWhen(m.received_at)));
-        b.append(row1, el("span", "subj", m.subject || "(no subject)"));
+        b.append(row1, el("span", "subj", m.withheld ? "Withheld: open for details" : `${m.trust === "owner" ? "[Instruction] " : m.risk === "suspicious" ? "[Suspicious] " : ""}${m.subject || "(no subject)"}`));
         if (m.snippet) b.append(el("span", "snip", m.snippet));
         b.addEventListener("click", () => {
           list.querySelectorAll("button").forEach((x) => x.removeAttribute("aria-current"));
@@ -436,11 +436,11 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     }
   }
 
-  async function openMessage(id) {
+  async function openMessage(id, reveal = false) {
     grid.classList.add("reading");
     msgEl.replaceChildren(el("p", "empty", "Opening…"));
     try {
-      const m = await api(`/api/inboxes/${encodeURIComponent(current)}/messages/${id}`, { token: session.token });
+      const m = await api(`/api/inboxes/${encodeURIComponent(current)}/messages/${id}${reveal ? "?reveal=true" : ""}`, { token: session.token });
       const head = el("header", "msg-head");
       const back = el("button", "back", "BACK TO INBOX"); back.type = "button";
       back.addEventListener("click", () => {
@@ -455,16 +455,21 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
       from.append(who, t);
       head.append(back, el("h3", null, m.subject || "(no subject)"), from);
       // Plain text only. An HTML-only message is shown as its text, with tags stripped by the browser's parser.
-      let text = m.text;
+      let text = m.withheld ? "This message looks dangerous, so its text and files are held back, from your agent too." : m.command ? [m.command.instructions, m.quoted_untrusted].filter(Boolean).join("\n\n") : m.text;
       if (!text && m.html) text = new DOMParser().parseFromString(m.html, "text/html").body.textContent;
       const body = el("div", "msg-body");
+      if (m.reasons?.length) body.append(el("p", "error", [...new Set(m.reasons.map((r) => r.detail))].join(" ")));
       body.append(el("pre", null, (text || "(This message has no text.)").trim()));
       msgEl.replaceChildren(head, body);
-      if (m.attachments?.length) {
+      if (m.withheld) {
+        const show = Object.assign(document.createElement("button"), { type: "button", className: "btn small", textContent: "Show it anyway" });
+        show.addEventListener("click", () => openMessage(id, true));
+        body.append(show);
+      } else if (m.attachments?.length) {
         const atts = Object.assign(document.createElement("div"), { className: "atts" });
         for (const a of m.attachments) {
           const btn = Object.assign(document.createElement("button"), { type: "button", className: "btn small", textContent: `Download ${a.filename || `attachment ${a.n + 1}`}` });
-          btn.addEventListener("click", () => download(id, a));
+          btn.addEventListener("click", () => download(id, a, reveal));
           atts.append(btn);
         }
         body.append(atts);
@@ -474,8 +479,8 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     }
   }
 
-  async function download(id, a) {
-    const res = await fetch(`/api/inboxes/${encodeURIComponent(current)}/messages/${id}/attachments/${a.n}`, { headers: { Authorization: `Bearer ${session.token}` } });
+  async function download(id, a, reveal) {
+    const res = await fetch(`/api/inboxes/${encodeURIComponent(current)}/messages/${id}/attachments/${a.n}${reveal ? "?reveal=true" : ""}`, { headers: { Authorization: `Bearer ${session.token}` } });
     if (!res.ok) return;
     const url = URL.createObjectURL(await res.blob());
     const link = Object.assign(document.createElement("a"), { href: url, download: a.filename || `attachment-${a.n + 1}` });

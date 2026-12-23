@@ -37,6 +37,25 @@
 .step code { color: var(--yellow); font-size: 15px; }
 @media (max-width: 860px) { .step { grid-template-columns: 1fr; gap: 12px; } }
 
+.security { padding: 140px var(--pad) 40px; overflow: hidden; }
+.security h2 { margin-bottom: 56px; }
+.guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 32px; }
+.guard { display: flex; flex-direction: column; background: var(--white); color: var(--navy); padding: clamp(24px, 3vw, 40px); }
+.guard.dark { background: var(--navy); color: var(--white); box-shadow: 12px 12px 0 var(--yellow); }
+.guard h3 { margin: 0 0 16px; font-family: var(--display); font-weight: 900; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; }
+.guard p { margin: 0; font-size: 18px; }
+.risks { margin: 28px 0; border-top: 2px solid var(--navy); }
+.risks div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid #c9cee8; }
+.risks dt { font-family: var(--mono); font-weight: 700; }
+.risks dd { margin: 0; }
+.risks .stop { background: var(--yellow); margin: 0 -12px; padding: 14px 12px; border-bottom: 0; }
+.guard .note { margin-top: auto; font-size: 16px; }
+.route { display: flex; flex-direction: column; gap: 4px; margin: 28px 0; padding: 20px; background: var(--cobalt); font-family: var(--mono); font-size: clamp(15px, 1.5vw, 18px); overflow-wrap: anywhere; }
+.route .arrow, .route .to { color: var(--yellow); }
+.guard ul { margin: 0 0 32px; padding-left: 20px; font-size: 17px; color: var(--mist); }
+.guard li { margin-bottom: 8px; }
+.guard .btn { align-self: flex-start; margin-top: auto; }
+
 .pay { padding: 140px var(--pad) 120px; }
 .pay h2 { margin-bottom: 56px; }
 .rails { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); border: 2px solid var(--white); }
@@ -60,6 +79,8 @@
 .tier .price span { font-family: var(--sans); font-size: 16px; font-weight: 500; }
 .tier p { margin: 0 0 6px; }
 .tier p.last { margin-bottom: 28px; }
+.tier .soon span { display: inline-block; margin-right: 6px; padding: 2px 8px; background: var(--yellow); color: var(--navy); font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.tier:hover .soon span { background: var(--navy); color: var(--white); }
 .tier-btn { display: block; width: 100%; text-align: center; background: var(--cobalt); color: var(--white); border: 0; font: inherit; font-weight: 700; padding: 16px; cursor: pointer; }
 .tier.dark .tier-btn { background: var(--yellow); color: var(--navy); }
 .tier:hover .tier-btn, .tier.dark:hover .tier-btn { background: var(--navy); color: var(--white); }

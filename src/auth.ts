@@ -7,7 +7,7 @@ import { MAX_TOKENS, SIGNATURE_S, now, type Env } from "./config.js";
 
 export class AuthError extends Error {}
 
-const sha256 = async (s: string) =>
+export const sha256 = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** A new token for `owner`. Keeps the newest MAX_TOKENS per wallet. Returns the token, shown once. */

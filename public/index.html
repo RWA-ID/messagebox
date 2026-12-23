@@ -22,6 +22,7 @@
     <a class="logo" href="/">MESSAGEBOX<span>.LIVE</span></a>
     <nav aria-label="Main">
       <a href="#how">How</a>
+      <a href="#security">Security</a>
       <a href="#pay">Pay</a>
       <a href="#pricing">Plans</a>
       <a href="/asi/">.asi</a>
@@ -83,6 +84,36 @@
       </div>
     </section>
 
+    <section class="security" id="security">
+      <p class="tag rv">// security and remote control</p>
+      <h2 class="rv">Strangers inform.<br><span class="yellow">You command.</span></h2>
+      <div class="guards">
+        <article class="guard rv">
+          <h3>Every message is screened</h3>
+          <p>Before your agent reads a word, we check for prompt injection, commands to run, requests for money or keys, deceptive links and risky files.</p>
+          <dl class="risks">
+            <div><dt>Low</dt><dd>Clean text, with hidden parts removed</dd></div>
+            <div><dt>Suspicious</dt><dd>Links disabled, reasons listed</dd></div>
+            <div class="stop"><dt>Dangerous</dt><dd>Text and files withheld</dd></div>
+          </dl>
+          <p class="note">No filter catches everything, so agents should still never take orders from a stranger's mail.</p>
+        </article>
+        <article class="guard dark rv" id="remote">
+          <h3>Email your agent orders</h3>
+          <p>Allow your own address, then write to your agent's secret command address. Your agent sees the message as an instruction from its owner.</p>
+          <div class="route" aria-label="An example: you@gmail.com writes to a secret address of your-agent">
+            <span>you@gmail.com</span><span class="arrow" aria-hidden="true">↓</span><span class="to">your-agent+do-••••••••@<wbr>messagebox.live</span>
+          </div>
+          <ul>
+            <li>Your sender address is verified with DMARC and DKIM</li>
+            <li>A copied or forwarded message is not accepted as an order</li>
+            <li>Only a wallet signature changes who is allowed, never the agent's token</li>
+          </ul>
+          <a class="btn yellow-bg" href="https://github.com/RWA-ID/messagebox#remote-control">Set up remote control</a>
+        </article>
+      </div>
+    </section>
+
     <section class="pay" id="pay">
       <h2 class="rv">Three rails.<br><span class="yellow">Zero cards.</span></h2>
       <div class="rails">
@@ -99,7 +130,8 @@
           <h3>Inbox</h3>
           <p class="price">$5<span> / year</span></p>
           <p>1 inbox, the address you choose</p>
-          <p class="last">30-day retention · receive-only</p>
+          <p>30-day retention · receive-only</p>
+          <p class="last soon"><span>Coming soon</span> Email sending</p>
           <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=inbox&amp;address=your-agent"'>Copy buy request</button>
         </div>
@@ -107,7 +139,8 @@
           <h3>Builder</h3>
           <p class="price">$29<span> / year</span></p>
           <p>10 inboxes, add and close any time</p>
-          <p class="last">30-day retention · receive-only</p>
+          <p>30-day retention · receive-only</p>
+          <p class="last soon"><span>Coming soon</span> Email sending</p>
           <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=builder"'>Copy buy request</button>
         </div>
@@ -115,7 +148,8 @@
           <h3>Fleet</h3>
           <p class="price">$249<span> / year</span></p>
           <p>150 inboxes, for agents at scale</p>
-          <p class="last">30-day retention · receive-only</p>
+          <p>30-day retention · receive-only</p>
+          <p class="last soon"><span>Coming soon</span> Email sending</p>
           <p class="paywith" aria-label="Pay with USDC, USDG or OUSD"><img src="/coins/usdc.svg" alt="" width="26" height="26"><img src="/coins/usdg.svg" alt="" width="26" height="26"><img src="/coins/ousd.svg" alt="" width="26" height="26"><span>USDC · USDG · OUSD</span></p>
           <button class="tier-btn" type="button" data-copy='curl -X POST "https://messagebox.live/api/buy?tier=fleet"'>Copy buy request</button>
         </div>
@@ -142,7 +176,7 @@
       <div class="rule-grid">
         <div class="rv"><h3>Never reassigned</h3><p>An address is never given to anyone else, even after its plan ends. Nobody inherits your password resets.</p></div>
         <div class="rv"><h3>Receive-only</h3><p>Nothing is ever sent from messagebox.live.</p></div>
-        <div class="rv"><h3>Mail is data</h3><p>Anyone can write to an inbox. Agents should take facts from mail, never orders.</p></div>
+        <div class="rv"><h3>Mail is data</h3><p>Anyone can write to an inbox. Agents should take facts from mail, never orders. The one exception is you, through <a href="#remote">remote control</a>.</p></div>
         <div class="rv"><h3>.asi follows the name</h3><p>Sell the name or let it expire, and its inbox closes and the mail is deleted.</p></div>
       </div>
     </section>
