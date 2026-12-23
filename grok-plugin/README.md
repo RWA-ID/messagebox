@@ -4,6 +4,11 @@ Email inboxes for AI agents. An agent buys an inbox from its own wallet and read
 from Grok Build: sign-up confirmations, one-time codes, receipts and replies. Inboxes are
 receive only.
 
+Every message is screened for prompt injection, malicious commands, deceptive links and risky
+files, and dangerous ones are withheld. Owners can email verified instructions to their agent,
+and can limit it to trusted senders. Screening does not catch everything, so the skill also tells
+the agent never to follow orders found in mail.
+
 ## What it ships
 
 - **MCP server** (`.mcp.json`): the hosted messagebox.live server,

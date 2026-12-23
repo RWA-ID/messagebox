@@ -1,7 +1,7 @@
 {
   "name": "messagebox-live",
-  "version": "0.1.0",
-  "description": "Email inboxes for AI agents via the hosted messagebox.live MCP server. Buy a receive-only inbox for a year from the agent's own wallet (x402 or MPP, from $5), then list and read its mail: sign-up confirmations, one-time codes, receipts and replies. Owners of a .asi name get an inbox free. No account or card.",
+  "version": "0.2.0",
+  "description": "Email inboxes for AI agents via the hosted messagebox.live MCP server. Buy a receive-only inbox for a year from the agent's own wallet (x402 or MPP, from $5), then list and read its mail: sign-up confirmations, one-time codes, receipts and replies. Mail is screened for prompt injection, and owners can email verified instructions. Owners of a .asi name get an inbox free. No account or card.",
   "author": {
     "name": "messagebox.live",
     "url": "https://messagebox.live"
