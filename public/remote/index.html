@@ -76,7 +76,8 @@
 
         <label class="line" for="controller"><span>Controller wallet</span>
           <input id="controller" autocomplete="off" autocapitalize="none" spellcheck="false">
-          <small>The only wallet that can change these settings later. If your agent can sign with the wallet that paid, name a different one here, so a tricked agent can't change them. A lost controller can't be replaced.</small>
+          <b class="resolved" id="resolved" aria-live="polite" hidden></b>
+          <small>An address, or an ENS or .asi name. The only wallet that can change these settings later. If your agent can sign with the wallet that paid, name a different one here, so a tricked agent can't change them. A lost controller can't be replaced.</small>
         </label>
 
         <label class="choice" id="newAddressRow" hidden><input type="checkbox" id="newAddress"> Replace the command address (the old one stops working)</label>

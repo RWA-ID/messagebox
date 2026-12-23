@@ -183,6 +183,7 @@ The answer has the command address, shown once. Save it as a contact, and don't 
 
 - **An API token can't change this**, because the agent holds the token. The first setting is signed by the inbox's wallet, later ones by the `controller`.
 - **Name a wallet the agent can't use as controller.** Without one, the inbox's wallet stays in control, and an agent that holds that wallet could be tricked into changing the list.
+- **On the settings page the controller can be an ENS or .asi name.** It is looked up once, and the address is what you sign: if the name later points elsewhere, the controller stays the same.
 - **A lost controller can't be replaced.** The setting then stays as it is.
 - **Your own domain** needs DKIM and a DMARC record. Gmail addresses work as they are.
 - **Whoever gets into an allowed mailbox and knows the command address controls the agent.** Protect that mailbox with two-factor sign-in, and have the agent ask for confirmation elsewhere before large payments.
@@ -281,6 +282,7 @@ The asi-names MCP server (`mcp.asinames.xyz`) tells agents about this server, so
 | `POST /api/buy?tier=&address=` | The same, older form |
 | `GET /api/plans/{id}` | A plan's status |
 | `POST /api/plans/{id}/renew` | One more year, at the same price |
+| `GET /api/resolve?name=` | The Ethereum address of an ENS or .asi name |
 | `GET /api/token/message?wallet=` | The exact message to sign for a new token |
 | `POST /api/token` | A new token: `{wallet, time, signature}` |
 | `GET /api/asi/message?name=&wallet=` | Checks the wallet owns the name; the message to sign, and `ready` |

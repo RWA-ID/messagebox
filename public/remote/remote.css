@@ -11,3 +11,4 @@ legend { padding: 0; margin-bottom: 10px; }
 .choice input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--cobalt); }
 .done p { margin: 0; overflow-wrap: anywhere; }
 .intro h1 { font-size: clamp(48px, 6.2vw, 100px); }
+.resolved { font: 700 14px/1.5 var(--mono); overflow-wrap: anywhere; }

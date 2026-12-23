@@ -13,6 +13,11 @@ vi.mock("../src/asi.js", () => ({
     if (chainDown) throw new Error("rpc down");
     return owners.get(name) ?? null;
   },
+  NameError: class NameError extends Error {},
+  resolveName: async (_env: unknown, name: string) => {
+    if (chainDown) throw new Error("rpc down");
+    return { name, address: owners.get(name) ?? null };
+  },
 }));
 
 import worker, { tidy } from "../src/worker.js";
@@ -709,6 +714,13 @@ describe("remote control", () => {
     expect((await view(PAYER)).status).toBe(403);
     const v = await view(OTHER);
     expect(await v.json()).toMatchObject({ senders: [OWNER], read_from: ["@shop.example"], controller: OTHER.address, has_command_address: true });
+  });
+  it("looks up a name for the controller; an unknown one or an unreadable chain is an error, never a wrong address", async () => {
+    owners.set("me.eth", OTHER.address.toLowerCase());
+    expect(await (await call("/api/resolve?name=me.eth")).json()).toEqual({ name: "me.eth", address: OTHER.address });
+    expect((await call("/api/resolve?name=nobody.eth")).status).toBe(404);
+    chainDown = true;
+    expect((await call("/api/resolve?name=me.eth")).status).toBe(503);
   });
   it("refuses bad lists", async () => {
     for (const senders of ["@gmail.com", "*@gmail.com", "me", Array(11).fill(0).map((_, i) => `a${i}@x.example`).join(",")]) {

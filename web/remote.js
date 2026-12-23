@@ -52,6 +52,7 @@ function show(s) {
   const only = Array.isArray(s.read_from);
   $("readAll").checked = !only; $("readOnly").checked = only;
   $("readFrom").value = only ? s.read_from.join("\n") : "";
+  clearFound();
   $("controller").value = s.controller || "";
   $("controller").placeholder = wallet;
   $("newAddress").checked = false;
@@ -64,6 +65,33 @@ function sync() { $("readFromRow").hidden = !$("readOnly").checked; }
 $("readAll").addEventListener("change", sync);
 $("readOnly").addEventListener("change", sync);
 
+// ---------------------------------------------------------------- the controller, by address or by name
+const isName = (v) => v.includes(".") && !v.includes("@");
+let found = null, lookup = null; // found: { typed, address }
+function clearFound() { clearTimeout(lookup); found = null; $("resolved").hidden = true; }
+/** The address to sign for. A name is looked up, and shown with its address. */
+async function controllerAddress() {
+  const typed = $("controller").value.trim();
+  if (!isName(typed)) return typed || undefined;
+  if (found?.typed !== typed) {
+    $("resolved").textContent = "Looking it up…"; $("resolved").hidden = false;
+    try {
+      const r = await api(`/api/resolve?name=${encodeURIComponent(typed)}`);
+      if ($("controller").value.trim() !== typed) return controllerAddress();
+      found = { typed, address: r.address };
+    } catch (e) {
+      if ($("controller").value.trim() === typed) $("resolved").textContent = e.message;
+      throw e;
+    }
+  }
+  $("resolved").textContent = found.address; $("resolved").hidden = false;
+  return found.address;
+}
+$("controller").addEventListener("input", () => {
+  clearFound();
+  if (isName($("controller").value.trim())) lookup = setTimeout(() => controllerAddress().catch(() => {}), 700);
+});
+
 // ---------------------------------------------------------------- save
 $("stepSettings").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -74,7 +102,7 @@ $("stepSettings").addEventListener("submit", async (ev) => {
     const set = {
       inbox: current.inbox, senders: lines($("senders")),
       read_from: $("readOnly").checked ? lines($("readFrom")) : "everyone",
-      controller: $("controller").value.trim() || undefined,
+      controller: await controllerAddress(),
       new_address: $("newAddress").checked,
     };
     const q = new URLSearchParams({ inbox: set.inbox, wallet, senders: set.senders.join(",") || "none", read_from: typeof set.read_from === "string" ? set.read_from : set.read_from.join(",") || "none" });

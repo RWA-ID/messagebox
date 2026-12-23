@@ -3,7 +3,7 @@
 // signing with the wallet that owns the name. Receive only: nothing is ever sent from here.
 import { Store } from "mppx/server";
 import { AddressError, asiAddress, paidAddress } from "./address.js";
-import { asiOwner, normalizeName } from "./asi.js";
+import { NameError, asiOwner, normalizeName, resolveName } from "./asi.js";
 import { AuthError, checkSigned, claimMessage, issueToken, readSigned, tokenMessage, tokenOwner } from "./auth.js";
 import { ASI_CHECK_S, ASI_DOMAIN, GRACE_S, LIMITS, ORIGIN, ROOT_DOMAIN, SIGNATURE_S, TIERS, YEAR_S, iso, isTier, now, usd, type Env, type Tier } from "./config.js";
 import { inspect, mailKey, receive, type IncomingMail } from "./mail.js";
@@ -62,6 +62,7 @@ function about(env: Env) {
       "GET /api/plans/{id}": "A plan's status.",
       "POST /api/plans/{id}/renew": "Pay for one more year, at the same price.",
       "POST /api/token": "A new token: {wallet, time, signature} signing the message tokenMessage gives (see token_message).",
+      "GET /api/resolve?name=": "The Ethereum address of an ENS or .asi name.",
       "GET /api/token/message?wallet=": "The exact message to sign for a new token.",
       "GET /api/asi/message?name=&wallet=": "Checks that the wallet owns the name, and gives the exact message to sign.",
       "POST /api/asi": "Claim the inbox of a .asi name: {name, wallet, time, signature}.",
@@ -363,6 +364,19 @@ function tokenMessageFor(url: URL): Response {
   if (!isAddress(wallet, { strict: false })) return fail(400, "wallet: a 0x address.");
   const time = now();
   return json(200, { wallet: getAddress(wallet), time, message: tokenMessage(wallet, time), then: "POST /api/token {wallet, time, signature}" });
+}
+
+/** GET /api/resolve: for the settings page, so an owner can name a wallet by its ENS or .asi name. */
+async function resolve(url: URL, env: Env): Promise<Response> {
+  let r: { name: string; address: string | null };
+  try {
+    r = await resolveName(env, (url.searchParams.get("name") ?? "").slice(0, 255));
+  } catch (e) {
+    if (e instanceof NameError) return fail(400, e.message);
+    console.error("resolve", String(e));
+    return fail(503, "Ethereum could not be read just now. Try again in a minute.");
+  }
+  return r.address && !/^0x0{40}$/i.test(r.address) ? json(200, { name: r.name, address: getAddress(r.address) }) : fail(404, `${r.name} has no Ethereum address set, or it is not registered.`);
 }
 
 async function claimMessageFor(url: URL, env: Env): Promise<Response> {
@@ -713,11 +727,11 @@ export async function route(req: Request, env: Env): Promise<Response> {
   if (path === "/api/remote/message" && req.method === "GET") return remoteMessageFor(url);
 
   const writes = ["/api/buy", "/api/token", "/api/asi", "/api/remote", "/api/remote/view"];
-  if (path === "/api/asi/message" && req.method === "GET") {
-    // It reads Ethereum, so it shares the write limit.
+  if ((path === "/api/asi/message" || path === "/api/resolve") && req.method === "GET") {
+    // They read Ethereum, so they share the write limit.
     const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
     if (env.WRITES && !(await env.WRITES.limit({ key: ip })).success) return fail(429, "Too many requests. Wait a minute and try again.");
-    return claimMessageFor(url, env);
+    return path === "/api/resolve" ? resolve(url, env) : claimMessageFor(url, env);
   }
   if (req.method === "POST" && (writes.includes(path) || path.startsWith("/api/buy/") || path.endsWith("/renew"))) {
     const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
