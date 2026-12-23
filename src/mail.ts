@@ -20,13 +20,15 @@ export interface IncomingMail {
 const ADMIN = new Set(["postmaster", "abuse", "contact"]);
 const NOT_FOUND = "5.1.1 No such mailbox here";
 
-/** Sortable by arrival: base36 milliseconds, then randomness. */
-export function messageId(): string {
-  const r = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `${Date.now().toString(36).padStart(9, "0")}${r}`;
-}
+/**
+ * A message id is "1", its number in the inbox (8 digits), then 12 random hex characters. The number is given by
+ * the statement that saves the message, so ids sort in the order messages became readable: paging with `after`
+ * never skips one. Ids from before 2026-12-23 are "0" and a time in base36, so they sort first.
+ */
+const randomPart = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-export const mailKey = (address: string, id: string) => `m/${address}/${id}`;
+/** Where a message's content is. It is stored before its number is known, so newer ones go by the random part. */
+export const mailKey = (address: string, id: string) => `m/${address}/${id.startsWith("1") ? id.slice(9) : id}`;
 
 /** Is mail for this inbox accepted now? Paid inboxes keep receiving through the plan's grace period. */
 async function deliverable(env: Env, address: string): Promise<boolean> {
@@ -120,20 +122,21 @@ export async function receive(mail: IncomingMail, env: Env): Promise<void> {
       scan.reasons.unshift(command.reason);
       if (scan.risk === "low") scan.risk = "suspicious";
     }
-    const id = messageId();
-    await env.MAIL.put(mailKey(to.address, id), raw, { httpMetadata: { contentType: "message/rfc822" } });
+    const random = randomPart();
+    await env.MAIL.put(`m/${to.address}/${random}`, raw, { httpMetadata: { contentType: "message/rfc822" } });
     const text = (scan.risk === "low" ? scan.text : defang(scan.text)).replace(/\s+/g, " ").trim();
-    await env.DB.batch([
+    await env.DB.batch([ // one transaction
+      env.DB.prepare("UPDATE inboxes SET seq = seq + 1 WHERE address = ?").bind(to.address),
       env.DB.prepare(
-        "INSERT INTO messages (id, inbox, from_addr, from_name, subject, snippet, attachments, bytes, received_at, risk, reasons, trust, sender_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO messages (id, inbox, from_addr, from_name, subject, snippet, attachments, bytes, received_at, risk, reasons, trust, sender_verified) SELECT '1' || printf('%08d', seq) || ?, address, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM inboxes WHERE address = ?",
       ).bind(
-        id, to.address,
+        random,
         (email.from?.address ?? mail.from).slice(0, 320),
         email.from?.name?.slice(0, 200) || null,
         email.subject?.slice(0, 500) ?? null,
         text.slice(0, 200) || null,
         email.attachments?.length ?? 0,
-        size, now(), scan.risk, JSON.stringify(scan.reasons), command?.ok ? "owner" : "untrusted", verified ? 1 : 0,
+        size, now(), scan.risk, JSON.stringify(scan.reasons), command?.ok ? "owner" : "untrusted", verified ? 1 : 0, to.address,
       ),
       // With the message, so a retry after a failure isn't taken for a repeat.
       ...(command?.ok ? command.hashes.map((h) => env.DB.prepare("INSERT INTO commands (hash, used_at) VALUES (?, ?)").bind(h, now())) : []),

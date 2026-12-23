@@ -33,7 +33,7 @@ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as any;
 /** D1 over node:sqlite: same SQL, same constraints. */
 function d1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init", "0002_safety", "0003_read_from"]) db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), "utf8"));
+  for (const f of ["0001_init", "0002_safety", "0003_read_from", "0004_message_order"]) db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), "utf8"));
   const stmt = (sql: string, args: unknown[] = []): any => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
@@ -109,9 +109,7 @@ function mail(to: string, raw: string, from = "sender@example.com") {
 }
 const EMAIL = (subject = "Your code", body = "Your code is 123456") =>
   `From: Shop <no-reply@shop.example>\r\nTo: johnny@messagebox.live\r\nSubject: ${subject}\r\nMessage-ID: <1@shop.example>\r\nContent-Type: text/plain\r\n\r\n${body}\r\n`;
-// Message ids sort by the millisecond, so two in the same one have no order: wait for the next.
-const realTimeout = setTimeout; // some tests fake the clock
-const deliver = async (to: string, raw = EMAIL()) => { const m = mail(to, raw); await worker.email(m as never, env); await new Promise((r) => realTimeout(r, 2)); return m; };
+const deliver = async (to: string, raw = EMAIL()) => { const m = mail(to, raw); await worker.email(m as never, env); return m; };
 
 const WITH_ATTACHMENT = [
   "From: a@b.example", "To: johnny@messagebox.live", "Subject: file", "MIME-Version: 1.0",
@@ -267,12 +265,51 @@ describe("receiving", () => {
   });
   it("pages oldest first", async () => {
     const { token } = await bought();
-    for (let i = 0; i < 3; i++) { await deliver("johnny@messagebox.live", EMAIL(`m${i}`)); await new Promise((r) => setTimeout(r, 3)); }
+    for (let i = 0; i < 3; i++) await deliver("johnny@messagebox.live", EMAIL(`m${i}`));
     const a = (await (await authed(token, "/api/inboxes/johnny@messagebox.live/messages?limit=2")).json()) as any;
     expect(a.messages.map((m: any) => m.subject)).toEqual(["m0", "m1"]);
     expect(a.more).toBe(true);
     const b = (await (await authed(token, `/api/inboxes/johnny@messagebox.live/messages?after=${a.next_after}`)).json()) as any;
     expect(b.messages.map((m: any) => m.subject)).toEqual(["m2"]);
+  });
+  it("paging never skips a message that was slow to be saved", async () => {
+    const { token } = await bought();
+    const box = "johnny@messagebox.live";
+    const list = async (after = "") => (await (await authed(token, `/api/inboxes/${box}/messages?after=${after}`)).json()) as any;
+    // "slow" arrives first, but storing its content takes until after "fast" is saved, read and deleted.
+    const put = env.MAIL.put;
+    let finish!: () => void;
+    const held = new Promise<void>((r) => (finish = r));
+    let started!: () => void;
+    const storing = new Promise<void>((r) => (started = r));
+    env.MAIL.put = async (...a: unknown[]) => { started(); await held; return put(...a); };
+    const slow = deliver(box, EMAIL("slow"));
+    await storing;
+    env.MAIL.put = put;
+    await deliver(box, EMAIL("fast"));
+    const first = await list();
+    expect(first.messages.map((m: any) => m.subject)).toEqual(["fast"]);
+    expect((await authed(token, `/api/inboxes/${box}/messages/${first.messages[0].id}`, { method: "DELETE" })).status).toBe(200);
+    finish(); await slow;
+    const next = await list(first.next_after);
+    expect(next.messages.map((m: any) => m.subject)).toEqual(["slow"]);
+    expect(((await (await authed(token, `/api/inboxes/${box}/messages/${next.messages[0].id}`)).json()) as any).text).toContain("123456");
+    expect((await list(next.next_after)).messages).toEqual([]);
+  });
+  it("messages from before numbered ids still list first, open and delete, and old positions still work", async () => {
+    const { token } = await bought();
+    const box = "johnny@messagebox.live", old = "0mxzlmwq1a1b2c3d4e5f6";
+    env.DB.raw.prepare("INSERT INTO messages (id, inbox, from_addr, subject, bytes, received_at, risk, reasons) VALUES (?, ?, 'a@b.example', 'old', 10, ?, 'low', '[]')").run(old, box, Math.floor(Date.now() / 1000));
+    await env.MAIL.put(`m/${box}/${old}`, new TextEncoder().encode(EMAIL("old")).buffer);
+    await deliver(box, EMAIL("new"));
+    const list = async (after = "") => ((await (await authed(token, `/api/inboxes/${box}/messages?after=${after}`)).json()) as any).messages;
+    expect((await list()).map((m: any) => m.subject)).toEqual(["old", "new"]);
+    expect((await list(old)).map((m: any) => m.subject)).toEqual(["new"]);
+    for (const m of await list()) {
+      expect((await authed(token, `/api/inboxes/${box}/messages/${m.id}`)).status).toBe(200);
+      expect((await authed(token, `/api/inboxes/${box}/messages/${m.id}`, { method: "DELETE" })).status).toBe(200);
+    }
+    expect(env.MAIL.objects.size).toBe(0);
   });
   it("serves attachments only as downloads", async () => {
     const { token } = await bought();
