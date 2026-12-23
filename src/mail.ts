@@ -5,7 +5,7 @@ import { deliveryAddress } from "./address.js";
 import { GRACE_S, LIMITS, now, type Env } from "./config.js";
 import { commandHashes, commandTag, getRemote, tagMatches } from "./remote.js";
 import { defang, scanMessage, type Scan } from "./scan.js";
-import { checkCommand, isVerified, readHeaders, readVerdict, type Header } from "./sender.js";
+import { checkCommand, fromAddress, isVerified, readHeaders, readVerdict, type Header } from "./sender.js";
 
 /** The part of ForwardableEmailMessage this uses, so tests can make one. */
 export interface IncomingMail {
@@ -46,11 +46,13 @@ const UNREADABLE: Scan = { risk: "suspicious", reasons: [{ code: "unreadable", d
 export async function inspect(raw: ArrayBuffer): Promise<Inspected> {
   const headers = readHeaders(new Uint8Array(raw));
   const verdict = readVerdict(headers);
-  const verified = isVerified(headers, verdict);
+  let verified = isVerified(headers, verdict);
   let email: Email;
   try {
     // An attached email stays an attachment: inlined, its text would pass for the sender's own.
     email = await PostalMime.parse(raw, { forceRfc822Attachments: true });
+    // The address that was verified must be the one that is shown and stored.
+    verified &&= email.from?.address?.toLowerCase() === fromAddress(headers);
   } catch {
     return { headers, email: { headers: [], headerLines: [], attachments: [] } as unknown as Email, verified, scan: UNREADABLE };
   }

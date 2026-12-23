@@ -18,6 +18,7 @@ vi.mock("../src/asi.js", () => ({
 import worker, { tidy } from "../src/worker.js";
 import { AddressError, asiAddress, deliveryAddress, paidAddress } from "../src/address.js";
 import { claimMessage, tokenMessage } from "../src/auth.js";
+import { mayRead } from "../src/remote.js";
 import { GRACE_S, LIMITS, YEAR_S, type Env } from "../src/config.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as any;
@@ -27,7 +28,7 @@ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as any;
 /** D1 over node:sqlite: same SQL, same constraints. */
 function d1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init", "0002_safety"]) db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), "utf8"));
+  for (const f of ["0001_init", "0002_safety", "0003_read_from"]) db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), "utf8"));
   const stmt = (sql: string, args: unknown[] = []): any => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
@@ -566,7 +567,7 @@ describe("remote control", () => {
   const set = async (over: any = {}, account = PAYER) => {
     const { signature, ...o } = over;
     const s = { inbox: BOX, senders: [OWNER], ...o };
-    const q = new URLSearchParams({ inbox: s.inbox, senders: s.senders.join(",") || "none", wallet: account.address, ...(s.controller ? { controller: s.controller } : {}), ...(s.new_address ? { new_address: "true" } : {}) });
+    const q = new URLSearchParams({ inbox: s.inbox, senders: s.senders.join(",") || "none", wallet: account.address, ...(s.read_from ? { read_from: Array.isArray(s.read_from) ? s.read_from.join(",") || "none" : s.read_from } : {}), ...(s.controller ? { controller: s.controller } : {}), ...(s.new_address ? { new_address: "true" } : {}) });
     const m = (await (await call(`/api/remote/message?${q}`)).json()) as any;
     const r = await call("/api/remote", { method: "POST", body: JSON.stringify({ ...s, wallet: account.address, time: m.time, signature: signature ?? (await sign(account, m.message)) }) });
     return { status: r.status, body: (await r.json()) as any };
@@ -590,7 +591,10 @@ describe("remote control", () => {
     const status2 = (await (await authed(token, `/api/inboxes/${BOX}/remote`)).json()) as any;
     expect(status2).toMatchObject({ enabled: true, senders: [OWNER] });
     // The agent never learns the secret address from us.
-    expect(JSON.stringify([all, one, status2])).not.toContain("+do-");
+    const secret = body.command_address.split("+do-")[1].split("@")[0];
+    const raw = await (await authed(token, `/api/inboxes/${BOX}/messages/${all[0].id}/raw?reveal=true`)).text();
+    expect(raw).toContain("johnny+do-************@messagebox.live");
+    expect(JSON.stringify([all, one, status2, raw])).not.toContain(secret);
   });
   it("refuses strangers, forgeries, repeats and forwards at the command address, and says why", async () => {
     const { token } = await bought();
@@ -652,10 +656,65 @@ describe("remote control", () => {
     await deliver(next, command());
     expect((await messages(token)).map((m) => m.trust)).toEqual(["untrusted", "untrusted", "untrusted"]);
   });
+  it("masks the command address in what the owner quotes, too", async () => {
+    const { token } = await bought();
+    const to = (await set()).body.command_address;
+    await deliver(to, command({ text: `Save ${to}\r\n\r\n> To: ${to}` }));
+    const [m] = await messages(token);
+    expect(JSON.stringify([m, await read(token, m.id)])).not.toContain(to);
+  });
+  it("trusted senders only: others are locked, and a token can't open them", async () => {
+    const { token } = await bought();
+    const to = (await set({ read_from: ["@shop.example"] })).body.command_address;
+    await deliver(BOX, EMAIL("ZEBRA", "ZEBRA code")); // claims shop.example, but nothing verified it
+    await deliver(BOX, command({ from: "you@gmail.com", subject: "ZEBRA" })); // verified, not trusted
+    await deliver(BOX, command({ subject: "from the owner" })); // allowed senders are trusted
+    await deliver(to, command({ subject: "order" }));
+    const all = await messages(token);
+    expect(all.map((m) => !!m.withheld)).toEqual([true, true, false, false]);
+    expect(all[0].reasons[0].code).toBe("sender_not_trusted");
+    for (const m of all.slice(0, 2)) {
+      const path = `/api/inboxes/${BOX}/messages/${m.id}`;
+      expect(JSON.stringify(await read(token, m.id, "?reveal=true"))).not.toContain("ZEBRA");
+      expect((await authed(token, `${path}/raw?reveal=true`)).status).toBe(403);
+      expect((await authed(token, `${path}/attachments/0?reveal=true`)).status).toBe(403);
+    }
+    // Adding the sender opens what is already there; a forged address stays locked.
+    expect((await set({ read_from: ["you@gmail.com", "@shop.example"] })).body.read_from).toEqual(["@shop.example", "you@gmail.com"]);
+    expect((await messages(token)).map((m) => !!m.withheld)).toEqual([true, false, false, false]);
+    expect((await set({ senders: ["x@gmail.com"] })).body.read_from).toHaveLength(2); // left out: unchanged
+    expect((await set({ read_from: "everyone" })).body.read_from).toBe("everyone");
+    expect((await messages(token)).some((m) => m.withheld)).toBe(false);
+  });
+  it("trusted domains cover their subdomains, not lookalikes", () => {
+    const r = { senders: [], read_from: ["@shop.example", "a@b.example"] } as any;
+    expect(["x@shop.example", "x@mail.shop.example", "A@b.example", "x@myshop.example", "c@b.example"].map((a) => mayRead(r, a, true))).toEqual([true, true, true, false, false]);
+    expect(mayRead(r, "x@shop.example", false)).toBe(false);
+    expect(mayRead(null, "x@any.example", false)).toBe(true);
+  });
+  it("trusted senders only works without remote control, and gives no command address", async () => {
+    await bought();
+    const first = await set({ senders: [], read_from: ["@shop.example"] });
+    expect(first.body).toMatchObject({ enabled: false, read_from: ["@shop.example"] });
+    expect(first.body.command_address).toBeUndefined();
+    expect((await set()).body.command_address).toMatch(/\+do-/);
+  });
+  it("the settings page's flow: refused before signing, then shown to the controller only", async () => {
+    await bought();
+    await set({ controller: OTHER.address, read_from: ["@shop.example"] });
+    const q = (a: string) => call(`/api/remote/view/message?inbox=${BOX}&wallet=${a.toLowerCase()}`);
+    expect((await q(PAYER.address)).status).toBe(403);
+    const m = (await (await q(OTHER.address)).json()) as any;
+    const view = async (account: typeof PAYER) => call("/api/remote/view", { method: "POST", body: JSON.stringify({ inbox: BOX, wallet: account.address, time: m.time, signature: await sign(account, m.message.replace(OTHER.address, account.address)) }) });
+    expect((await view(PAYER)).status).toBe(403);
+    const v = await view(OTHER);
+    expect(await v.json()).toMatchObject({ senders: [OWNER], read_from: ["@shop.example"], controller: OTHER.address, has_command_address: true });
+  });
   it("refuses bad lists", async () => {
     for (const senders of ["@gmail.com", "*@gmail.com", "me", Array(11).fill(0).map((_, i) => `a${i}@x.example`).join(",")]) {
       expect((await call(`/api/remote/message?inbox=${BOX}&senders=${encodeURIComponent(senders)}&wallet=${PAYER.address}`)).status, senders).toBe(400);
     }
+    for (const from of ["@com", "gmail.com", "@@x.example"]) expect((await call(`/api/remote/message?inbox=${BOX}&senders=none&read_from=${encodeURIComponent(from)}&wallet=${PAYER.address}`)).status, from).toBe(400);
   });
   it("goes when a .asi name is sold", async () => {
     owners.set("johnny.asi", PAYER.address.toLowerCase());

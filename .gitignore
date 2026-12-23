@@ -6,4 +6,5 @@ node_modules/
 .test-wallet.json
 # built by npm run build:web
 public/asi/app.js
+public/remote/app.js
 public/at3d.js

@@ -1,0 +1,13 @@
+/* The owner settings page: form fields on top of the .asi page's styles. */
+.line { display: grid; gap: 8px; }
+.line > span, legend { font-weight: 700; font-size: 16px; }
+.line input, .line textarea { width: 100%; border: 2px solid var(--navy); background: #f1f3ff; color: var(--navy); padding: 13px 14px; font: 16px/1.5 var(--mono); border-radius: 0; resize: vertical; }
+.line input:focus, .line textarea:focus { outline: none; background: var(--white); box-shadow: 6px 6px 0 var(--cobalt); }
+.line ::placeholder { color: #7780b3; }
+.line small { font-size: 14px; line-height: 1.5; color: #4a5384; }
+fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 10px; }
+.choice { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; cursor: pointer; }
+.choice input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--cobalt); }
+.done p { margin: 0; overflow-wrap: anywhere; }
+.intro h1 { font-size: clamp(48px, 6.2vw, 100px); }

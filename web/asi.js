@@ -1,89 +1,25 @@
 // The .asi setup page: connect a wallet with Reown AppKit, sign one message, get the inbox and its
 // API token, and read mail. Mail is shown as plain text only, never as HTML.
 // Source of public/asi/app.js: `npm run build:web` bundles it (AppKit included) with esbuild.
-import { createAppKit } from "@reown/appkit";
-import { mainnet } from "@reown/appkit/networks";
-import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
-
-/** The one Reown project shared by every site; each domain is allowlisted in the Reown dashboard. */
-const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
+import { api, busy, connectStep, copyButton } from "./wallet.js";
 
 (() => {
   const $ = (id) => document.getElementById(id);
   const KEY = "mb-session"; // { token, wallet } for this tab only
 
-  let provider = null, wallet = null, session = null;
+  let wallet = null, session = null;
   let namesFor = null; // the wallet whose .asi names the picker shows
   try { session = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch { session = null; }
 
-  // ---------------------------------------------------------------- API
-  async function api(path, opts = {}) {
-    const headers = { ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) };
-    let res;
-    try {
-      res = await fetch(path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
-    } catch {
-      throw new Error("messagebox.live could not be reached. Check your connection and try again.");
-    }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.error || `The request failed (${res.status}).`);
-      err.status = res.status;
-      throw err;
-    }
-    return data;
-  }
-
-  const hex = (s) => "0x" + [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-
-  async function sign(message) {
-    try {
-      return await provider.request({ method: "personal_sign", params: [hex(message), wallet] });
-    } catch (e) {
-      if (e && (e.code === 4001 || /reject|denied|cancel/i.test(e.message || ""))) throw new Error("You cancelled the signature. Nothing was created.");
-      throw new Error(`Your wallet could not sign: ${e?.message || e}`);
-    }
-  }
-
-  // ---------------------------------------------------------------- 1. connect (Reown AppKit)
-  // AppKit decides the connection; signing goes through its EIP-1193 provider (wagmi's own
-  // reconnect can hang on one injected wallet, e.g. Rabby).
-  const appkit = createAppKit({
-    adapters: [new WagmiAdapter({ projectId: PROJECT_ID, networks: [mainnet] })],
-    networks: [mainnet],
-    projectId: PROJECT_ID,
-    metadata: { name: "messagebox.live", description: "Email inboxes for AI agents and .asi names", url: "https://messagebox.live", icons: ["https://messagebox.live/icon-512.png"] },
-    features: { analytics: false },
-    themeMode: "light",
-    themeVariables: { "--w3m-accent": "#1f3bff", "--w3m-border-radius-master": "0px", "--w3m-font-family": "Inter, system-ui, sans-serif" },
+  // ---------------------------------------------------------------- 1. connect
+  const { sign } = connectStep({
+    walletsEl: $("wallets"), connectedEl: $("connected"),
+    onChange(next) {
+      wallet = next;
+      enableClaim(!!wallet);
+      if (wallet) loadNames(); else namesFor = null;
+    },
   });
-  const walletsEl = $("wallets");
-  const connectBtn = Object.assign(document.createElement("button"), { type: "button", className: "btn solid wide", textContent: "Connect wallet" });
-  connectBtn.addEventListener("click", () => appkit.open());
-  walletsEl.replaceChildren(connectBtn);
-
-  appkit.subscribeProviders((p) => { provider = p?.eip155 ?? null; });
-  appkit.subscribeAccount((acc) => {
-    const next = acc?.isConnected && acc.address ? acc.address : null;
-    if (next === wallet) return;
-    wallet = next;
-    provider = appkit.getWalletProvider() ?? provider;
-    showConnected();
-  });
-
-  function showConnected() {
-    const c = $("connected");
-    if (!wallet) { c.hidden = true; walletsEl.hidden = false; enableClaim(false); namesFor = null; return; }
-    walletsEl.hidden = true;
-    c.hidden = false;
-    c.replaceChildren("Connected: ", Object.assign(document.createElement("span"), { className: "mono", textContent: short(wallet) }), " ");
-    const change = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Change wallet" });
-    change.addEventListener("click", () => appkit.open({ view: "Account" }));
-    c.append(change);
-    enableClaim(true);
-    loadNames();
-  }
 
   // ---------------------------------------------------------------- 2. name and sign
   const form = $("stepClaim"), nameEl = $("name"), claimBtn = $("claimBtn"), openBtn = $("openBtn");
@@ -222,7 +158,6 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
 
   function showError(msg) { const e = $("claimError"); e.textContent = msg; e.hidden = false; }
   function hideError() { $("claimError").hidden = true; }
-  function busy(btn, on) { btn.classList.toggle("busy", on); btn.disabled = on; }
 
   // ---------------------------------------------------------------- is this name's inbox already open?
   // Asked as each name is chosen (and after typing pauses), before anyone signs. The same request
@@ -331,16 +266,7 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
     $("stepDone").hidden = false;
     $("stepDone").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   }
-  $("copyToken").addEventListener("click", async (e) => {
-    try {
-      await navigator.clipboard.writeText($("tokenValue").textContent);
-      e.target.textContent = "Copied";
-    } catch {
-      getSelection().selectAllChildren($("tokenValue"));
-      e.target.textContent = "Press Cmd+C";
-    }
-    setTimeout(() => (e.target.textContent = "Copy"), 2000);
-  });
+  copyButton($("copyToken"), $("tokenValue"));
 
   $("signOut").addEventListener("click", () => {
     sessionStorage.removeItem(KEY);
@@ -453,15 +379,16 @@ const PROJECT_ID = "43bdd1b8c477ac4d4a4264a14a8472f8";
       if (s.email) who.append(el("span", "addr", ` <${s.email}>`));
       const t = el("time", null, when(m.received_at)); t.dateTime = m.received_at;
       from.append(who, t);
-      head.append(back, el("h3", null, m.subject || "(no subject)"), from);
+      head.append(back, el("h3", null, m.withheld ? "Withheld message" : m.subject || "(no subject)"), from);
       // Plain text only. An HTML-only message is shown as its text, with tags stripped by the browser's parser.
-      let text = m.withheld ? "This message looks dangerous, so its text and files are held back, from your agent too." : m.command ? [m.command.instructions, m.quoted_untrusted].filter(Boolean).join("\n\n") : m.text;
+      let text = m.withheld ? m.reasons?.[0]?.code === "sender_not_trusted" ? "Locked: this inbox is limited to trusted senders. To open it, add the sender at messagebox.live/remote/." : "This message looks dangerous, so its text and files are held back, from your agent too." : m.command ? [m.command.instructions, m.quoted_untrusted].filter(Boolean).join("\n\n") : m.text;
       if (!text && m.html) text = new DOMParser().parseFromString(m.html, "text/html").body.textContent;
       const body = el("div", "msg-body");
-      if (m.reasons?.length) body.append(el("p", "error", [...new Set(m.reasons.map((r) => r.detail))].join(" ")));
+      if (m.reasons?.length && m.reasons[0].code !== "sender_not_trusted") body.append(el("p", "error", [...new Set(m.reasons.map((r) => r.detail))].join(" ")));
       body.append(el("pre", null, (text || "(This message has no text.)").trim()));
       msgEl.replaceChildren(head, body);
-      if (m.withheld) {
+      if (m.withheld && m.reasons?.[0]?.code === "sender_not_trusted") { /* only the owner settings can open it */ }
+      else if (m.withheld) {
         const show = Object.assign(document.createElement("button"), { type: "button", className: "btn small", textContent: "Show it anyway" });
         show.addEventListener("click", () => openMessage(id, true));
         body.append(show);

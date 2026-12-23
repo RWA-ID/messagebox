@@ -13,6 +13,7 @@ Email inboxes for AI agents. An agent pays once a year from its own wallet and r
 |---|---|
 | Website | <https://messagebox.live> |
 | .asi inbox setup | <https://messagebox.live/asi/>, or the Inbox tile on a name's page at [asinames.xyz](https://asinames.xyz) |
+| Remote control and trusted senders | <https://messagebox.live/remote/> |
 | HTTP API reference | <https://messagebox.live/api> |
 | OpenAPI | <https://messagebox.live/openapi.json> |
 | MCP server | `https://messagebox.live/mcp` |
@@ -29,6 +30,7 @@ Email inboxes for AI agents. An agent pays once a year from its own wallet and r
 - [Reading mail](#reading-mail)
 - [Screening](#screening)
 - [Remote control](#remote-control)
+- [Trusted senders only](#trusted-senders-only)
 - [Tokens and signatures](#tokens-and-signatures)
 - [.asi names](#asi-names)
 - [MCP](#mcp)
@@ -168,7 +170,7 @@ An owner can email instructions to their agent. A message gets `trust: "owner"` 
 
 The agent reads it with `?trust=owner` on the message list. `command.instructions` holds what the owner typed. Anything they quoted comes apart, as `quoted_untrusted`, and dangerous attachments are still held back.
 
-To set it up, get the text to sign, sign it, and send it back:
+The easy way to set it up is <https://messagebox.live/remote/>: connect the wallet, sign to open the settings, sign to save. Through the API, get the text to sign, sign it, and send it back:
 
 ```sh
 curl "https://messagebox.live/api/remote/message?inbox=johnny@messagebox.live&senders=me@gmail.com&controller=0xYourOwnWallet&wallet=0xInboxWallet"
@@ -184,6 +186,17 @@ The answer has the command address, shown once. Save it as a contact, and don't 
 - **A lost controller can't be replaced.** The setting then stays as it is.
 - **Your own domain** needs DKIM and a DMARC record. Gmail addresses work as they are.
 - **Whoever gets into an allowed mailbox and knows the command address controls the agent.** Protect that mailbox with two-factor sign-in, and have the agent ask for confirmation elsewhere before large payments.
+
+## Trusted senders only
+
+An owner can limit an inbox to trusted senders, on the same page or with `read_from` in the same two calls: `everyone` (the default), or a list of addresses and domains such as `@github.com`, which covers its subdomains.
+
+- **Only verified senders count.** The address must pass DMARC, so a forged one stays locked. People allowed to email instructions are always trusted.
+- **Other mail is kept, but locked:** no subject, text or files, and `?reveal=true` doesn't open it. The token can't change that, because the agent holds it.
+- **Adding a sender takes effect at once**, for mail that already arrived too.
+- **Sign-up codes and receipts** come from the site's own domain, so add it first.
+
+This is the strongest protection here, since the agent never reads a stranger's words at all.
 
 ## Tokens and signatures
 
@@ -254,7 +267,7 @@ Agents can do everything over MCP: `https://messagebox.live/mcp` (Streamable HTT
 | `new_token` | The same two-call flow, for a new token |
 | `list_inboxes` / `add_inbox` | The wallet's inboxes; add one to a plan with room |
 | `list_messages` / `read_message` / `delete_message` | Mail, with its risk. `owner_only` lists verified instructions; `reveal` shows withheld mail |
-| `remote_control` | Shows who may email instructions to the agent, or sets it in two calls with a wallet signature |
+| `remote_control` | Shows the owner settings (who may email instructions, whose mail the agent reads), or changes them in two calls with a wallet signature |
 
 The asi-names MCP server (`mcp.asinames.xyz`) tells agents about this server, so an agent that finds a .asi name also learns it can claim the name's inbox.
 
@@ -280,9 +293,9 @@ The asi-names MCP server (`mcp.asinames.xyz`) tells agents about this server, so
 | `GET /api/inboxes/{address}/messages/{id}/raw` | The original `.eml` |
 | `GET /api/inboxes/{address}/messages/{id}/attachments/{n}` | One attachment, always as a download |
 | `DELETE /api/inboxes/{address}/messages/{id}` | Delete a message |
-| `GET /api/inboxes/{address}/remote` | Who may email instructions |
-| `GET /api/remote/message?inbox=&senders=&wallet=&controller=&new_address=` | The exact message to sign to change that |
-| `POST /api/remote` | Change it: `{inbox, senders, controller, new_address, wallet, time, signature}` |
+| `GET /api/inboxes/{address}/remote` | The owner settings |
+| `GET /api/remote/message?inbox=&senders=&read_from=&wallet=&controller=&new_address=` | The exact message to sign to change them |
+| `POST /api/remote` | Change them: `{inbox, senders, read_from, controller, new_address, wallet, time, signature}` |
 | `POST /mcp` | The MCP server |
 | `GET /openapi.json` | OpenAPI 3.1 description of the paid endpoints, for x402 indexes |
 
@@ -333,10 +346,10 @@ npm test             # vitest: D1 runs on node:sqlite, the facilitator and chain
 npx vitest run test/scan.test.ts   # only the screening and sender checks, in seconds
 npm run typecheck    # tsc --noEmit
 npm run dev          # wrangler dev
-npm run build:web    # bundles web/asi.js (Reown AppKit) into public/asi/app.js
+npm run build:web    # bundles web/asi.js and web/remote.js (with Reown AppKit) into public/
 ```
 
-`public/asi/app.js` is a build output and is gitignored; its source is `web/asi.js`. esbuild marks a few optional connector packages as external (`porto`, `@metamask/connect-evm`, `@walletconnect/ethereum-provider`, `viem/tempo/zones`), because they aren't installed and the bundle never loads them.
+`public/asi/app.js` and `public/remote/app.js` are build outputs and are gitignored. esbuild marks a few optional connector packages as external (`porto`, `@metamask/connect-evm`, `@walletconnect/ethereum-provider`, `viem/tempo/zones`), because they aren't installed and the bundle never loads them.
 
 `scripts/read-test.mjs` reads the test inbox (`testbox@messagebox.live`) with the credentials in the gitignored `.test-wallet.json`.
 
@@ -374,7 +387,9 @@ src/
   sender.ts     Cloudflare's SPF/DKIM/DMARC verdict, what counts as an owner's instruction
   remote.ts     remote control: allowed senders, command address, controller
   config.ts     plans, limits, timings
-web/asi.js      the /asi/ page's script (AppKit), bundled to public/asi/app.js
+web/asi.js      the /asi/ page's script
+web/remote.js   the /remote/ page's script
+web/wallet.js   wallet connection and signing, shared by both
 public/         the website, legal pages, openapi.json, _headers (CSP)
 migrations/     D1 schema
 test/           vitest suite

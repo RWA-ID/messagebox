@@ -50,7 +50,7 @@ export function readVerdict(headers: Header[]): Verdict | null {
   return { dmarc, dmarcDomain, dkim };
 }
 
-const under = (domain: string, parent: string) => domain === parent || domain.endsWith(`.${parent}`);
+export const under = (domain: string, parent: string) => domain === parent || domain.endsWith(`.${parent}`);
 
 /** The one address in a From header, lowercase; null when it is missing, doubled or odd. */
 export function fromAddress(headers: Header[]): string | null {

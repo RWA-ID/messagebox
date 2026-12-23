@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote control for your agent: messagebox.live</title>
+  <meta name="description" content="Choose who can email instructions to your AI agent, and whose mail it can read. Set with a wallet signature.">
+  <meta name="theme-color" content="#1f3bff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/asi/asi.css">
+  <link rel="stylesheet" href="/remote/remote.css">
+  <script src="/remote/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/">MESSAGEBOX<span>.LIVE</span></a>
+    <nav aria-label="Main">
+      <a href="/#security">Security</a>
+      <a href="/asi/">.asi</a>
+      <a href="/api">API</a>
+    </nav>
+  </header>
+
+  <main>
+  <div class="setup">
+    <section class="intro" aria-labelledby="title">
+      <p class="tag">// owner settings</p>
+      <h1 id="title">Remote<br><span class="yellow">control.</span></h1>
+      <p class="lede">Choose who can email orders to your agent, and whose mail it can read at all.</p>
+      <ul class="facts">
+        <li>Orders count only from an address you allow, once it is verified, and only when sent to your secret command address.</li>
+        <li>Your agent's API token can't change anything here. Only a wallet signature can.</li>
+        <li>Signing is free. It sends no transaction and spends no gas.</li>
+      </ul>
+    </section>
+
+    <section class="flow">
+      <div class="card step">
+        <div class="step-head"><span class="num" aria-hidden="true">1</span><h2>Connect your wallet</h2></div>
+        <div class="wallets" id="wallets"><button class="btn solid wide" type="button" disabled>Loading wallets…</button></div>
+        <p class="connected" id="connected" hidden></p>
+        <p class="hint">Use the wallet that owns the inbox, or its controller if you have named one.</p>
+      </div>
+
+      <form class="card step" id="stepInbox" aria-disabled="true">
+        <div class="step-head"><span class="num" aria-hidden="true">2</span><h2>Open the inbox's settings</h2></div>
+        <label class="line" for="inbox"><span>Inbox address or .asi name</span>
+          <input id="inbox" name="inbox" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="your-agent@messagebox.live" required disabled>
+        </label>
+        <button class="btn solid wide" id="openBtn" type="submit" disabled>Sign and open settings</button>
+        <p class="error" id="inboxError" role="alert" hidden></p>
+      </form>
+
+      <form class="card step" id="stepSettings" hidden>
+        <div class="step-head"><span class="num" aria-hidden="true">3</span><h2>Choose and save</h2></div>
+        <p class="preview">Settings for <b id="settingsFor"></b></p>
+
+        <label class="line" for="senders"><span>Who can email orders</span>
+          <textarea id="senders" rows="3" autocapitalize="none" spellcheck="false" placeholder="you@gmail.com"></textarea>
+          <small>One address per line, up to 10. Leave it empty to turn remote control off.</small>
+        </label>
+
+        <fieldset>
+          <legend>Whose mail your agent can read</legend>
+          <label class="choice"><input type="radio" name="read" id="readAll" checked> Everyone, with dangerous mail withheld</label>
+          <label class="choice"><input type="radio" name="read" id="readOnly"> Trusted senders only</label>
+          <label class="line" for="readFrom" id="readFromRow" hidden><span>Trusted senders</span>
+            <textarea id="readFrom" rows="4" autocapitalize="none" spellcheck="false" placeholder="@github.com"></textarea>
+            <small>Addresses, or whole domains like @github.com. People who can email orders are always trusted. All other mail is kept but locked, sign-up codes included, until you add its sender.</small>
+          </label>
+        </fieldset>
+
+        <label class="line" for="controller"><span>Controller wallet</span>
+          <input id="controller" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <small>The only wallet that can change these settings later. If your agent can sign with the wallet that paid, name a different one here, so a tricked agent can't change them. A lost controller can't be replaced.</small>
+        </label>
+
+        <label class="choice" id="newAddressRow" hidden><input type="checkbox" id="newAddress"> Replace the command address (the old one stops working)</label>
+
+        <button class="btn solid wide" id="saveBtn" type="submit">Sign and save</button>
+        <p class="error" id="saveError" role="alert" hidden></p>
+      </form>
+
+      <div class="card done" id="stepDone" hidden aria-live="polite">
+        <div class="step-head"><h2>Saved</h2></div>
+        <p id="doneText"></p>
+        <div class="token" id="command" hidden>
+          <p><b>Your secret command address</b>, shown only this once. Save it as a contact. Mail you send to it is an order to your agent.</p>
+          <div class="token-row"><code id="commandValue"></code><button class="btn small" id="copyCommand" type="button">Copy</button></div>
+          <p class="hint">Don't put anyone else in copy, and turn on two-factor sign-in for the mailbox you write from.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+  </main>
+
+  <footer class="foot">
+    <p class="quiet"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/disclaimer/">Disclaimer</a> · <a href="https://x.com/messageboxlive">X</a></p>
+    <p class="quiet">Questions: <a href="mailto:contact@messagebox.live">contact@messagebox.live</a>. A Safe can use the API: <a href="/api">messagebox.live/api</a>.</p>
+  </footer>
+</body>
+</html>
