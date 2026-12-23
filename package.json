@@ -10,7 +10,7 @@
     "deploy": "npm run build:web && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:web": "esbuild asi/app=web/asi.js remote/app=web/remote.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --external:porto --external:porto/internal --external:@metamask/connect-evm --external:@walletconnect/ethereum-provider --external:viem/tempo/zones --outdir=public && esbuild web/at3d.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=public/at3d.js"
+    "build:web": "esbuild asi/app=web/asi.js remote/app=web/remote.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --external:porto --external:porto/internal --external:@metamask/connect-evm --external:@walletconnect/ethereum-provider --external:viem/tempo/zones --outdir=public && esbuild web/at3d.js web/remote-demo.js --bundle --splitting --chunk-names=three-shared --minify --format=esm --target=es2020 --legal-comments=none --outdir=public"
   },
   "dependencies": {
     "@asi-names/sdk": "0.1.6",

@@ -86,32 +86,99 @@
     </section>
 
     <section class="security" id="security">
-      <p class="tag rv">// security and remote control</p>
-      <h2 class="rv">Strangers inform.<br><span class="yellow">You command.</span></h2>
-      <div class="guards">
-        <article class="guard rv">
-          <h3>Every message is screened</h3>
-          <p>Before your agent reads a word, we check for prompt injection, commands to run, requests for money or keys, deceptive links and risky files.</p>
-          <dl class="risks">
+      <div class="rc" id="remote">
+        <p class="tag">// security and remote control</p>
+        <div class="rc-head">
+          <h2>Email a task.<br><span>Your agent does it.</span></h2>
+          <p>Write to your AI agent from the mailbox you already use. It reads your email as an instruction from you and gets to work.</p>
+        </div>
+
+        <!-- A scripted example (web/remote-demo.js). As written here it is the finished state, for no JavaScript. -->
+        <div class="rc-controls">
+          <div class="rc-orders" role="group" aria-label="Example tasks">
+            <button class="rc-chip" type="button" aria-pressed="true">Ship the site</button>
+            <button class="rc-chip" type="button" aria-pressed="false">Fix the server</button>
+            <button class="rc-chip" type="button" aria-pressed="false">Back up my data</button>
+          </div>
+          <button class="rc-chip rc-play" type="button">Pause</button>
+        </div>
+        <div class="rc-stage">
+          <div class="rc-grid">
+            <div class="rc-phonewrap">
+              <div class="rc-phone">
+                <div class="rc-screen">
+                  <div class="rc-inbox" aria-hidden="true">
+                    <div class="rc-search"><svg viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><b>Gmail</b><span>Search in mail</span></div>
+                    <div class="rc-mails">
+                    <div class="rc-mail"><span class="rc-face">A</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Ana</b><span>9:12</span></span><span class="rc-mail-subject">Lunch on Thursday?</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">L</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Luis</b><span>8:47</span></span><span class="rc-mail-subject">Photos from the beach</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">C</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Carmen</b><span>8:30</span></span><span class="rc-mail-subject">Invoice for the new logo</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">M</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Mamá</b><span>Tue</span></span><span class="rc-mail-subject">Call me when you can</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">P</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Pedro</b><span>Tue</span></span><span class="rc-mail-subject">Notes from our call</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">G</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Gym</b><span>Mon</span></span><span class="rc-mail-subject">Your class moved to 7 pm</span></span></div>
+                    <div class="rc-mail"><span class="rc-face">R</span><span class="rc-mail-text"><span class="rc-mail-top"><b>Rosa</b><span>Mon</span></span><span class="rc-mail-subject">Domain renewal reminder</span></span></div>
+                    </div>
+                  </div>
+                  <div class="rc-compose">
+                    <div class="rc-title">New message</div>
+                    <div class="rc-fields">
+                      <div><span>From</span><span>you@gmail.com</span></div>
+                      <div><span>To</span><span><b>My agent</b><br><small>your-agent+do-••••••••@messagebox.live</small></span></div>
+                      <div class="rc-subject">Ship the site</div>
+                    </div>
+                    <p class="rc-body"><span class="rc-typed">Deploy the new landing page, then check that it is live.</span><span class="rc-caret" aria-hidden="true" hidden></span></p>
+                    <div class="rc-actions"><button class="rc-send" type="button">Sent</button><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></div>
+                  </div>
+                </div>
+                <div class="rc-fold" aria-hidden="true"></div>
+                <img src="/duo-frame.webp" alt="" loading="lazy">
+              </div>
+            </div>
+            <div class="rc-slot">
+              <div class="rc-shell">
+                <div class="rc-shell-top"><span aria-hidden="true">@</span><span>your-agent</span><span class="rc-status">done</span></div>
+                <div class="rc-out">
+                  <div class="rc-lines">
+                  <div class="rc-line"><span>&gt;</span><span>order from you@gmail.com</span></div>
+                  <div class="rc-line ok"><span>ok</span><span>allowed sender</span></div>
+                  <div class="rc-line ok"><span>ok</span><span>DMARC and DKIM verified</span></div>
+                  <div class="rc-line ok"><span>ok</span><span>secret command address</span></div>
+                  <div class="rc-line cmd"><span>$</span><span>git pull origin main</span></div>
+                  <div class="rc-line cmd"><span>$</span><span>npm run build</span></div>
+                  <div class="rc-line cmd"><span>$</span><span>npx wrangler deploy</span></div>
+                  <div class="rc-line cmd"><span>$</span><span>curl -I https://yoursite.com</span></div>
+                  <div class="rc-line"><span></span><span>HTTP/2 200</span></div>
+                  <div class="rc-line ok last"><span>ok</span><span>The new page is live.</span></div>
+                  </div>
+                  <span class="rc-cursor" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <canvas class="rc-canvas" aria-hidden="true"></canvas>
+        </div>
+
+        <ol class="rc-steps">
+          <li><div class="rc-bar"><div></div></div><h3>You write it</h3><p>Use your own mailbox and send to your agent's secret command address.</p></li>
+          <li><div class="rc-bar"><div></div></div><h3>We check it's you</h3><p>Your address must be on your list and pass DMARC and DKIM. A copied or forwarded message is not accepted as an order.</p></li>
+          <li><div class="rc-bar"><div></div></div><h3>Your agent runs it</h3><p>It sees the message as an instruction from its owner, with no app to open and no dashboard to learn.</p></li>
+        </ol>
+        <div class="rc-cta">
+          <a class="btn cobalt-bg" href="/remote/">Set up remote control</a>
+          <p>Only a wallet signature changes these settings, never the agent's token.</p>
+        </div>
+
+        <article class="rc-screened">
+          <div>
+            <h3>Every other message is screened</h3>
+            <p>Before your agent reads a word, we check for prompt injection, commands to run, requests for money or keys, deceptive links and risky files.</p>
+            <p class="note">No filter catches everything, so agents should still never take orders from a stranger's mail. You can also limit your agent to trusted senders and lock all other mail.</p>
+          </div>
+          <dl>
             <div><dt>Low</dt><dd>Clean text, with hidden parts removed</dd></div>
             <div><dt>Suspicious</dt><dd>Links disabled, reasons listed</dd></div>
             <div class="stop"><dt>Dangerous</dt><dd>Text and files withheld</dd></div>
           </dl>
-          <p class="note">No filter catches everything, so agents should still never take orders from a stranger's mail.</p>
-        </article>
-        <article class="guard dark rv" id="remote">
-          <h3>Email your agent orders</h3>
-          <p>Allow your own address, then write to your agent's secret command address. Your agent sees the message as an instruction from its owner.</p>
-          <div class="route" aria-label="An example: you@gmail.com writes to a secret address of your-agent">
-            <span>you@gmail.com</span><span class="arrow" aria-hidden="true">↓</span><span class="to">your-agent+do-••••••••@<wbr>messagebox.live</span>
-          </div>
-          <ul>
-            <li>Your sender address is verified with DMARC and DKIM</li>
-            <li>A copied or forwarded message is not accepted as an order</li>
-            <li>You can also limit your agent to trusted senders, and lock all other mail</li>
-            <li>Only a wallet signature changes these settings, never the agent's token</li>
-          </ul>
-          <a class="btn yellow-bg" href="/remote/">Set up remote control</a>
         </article>
       </div>
     </section>

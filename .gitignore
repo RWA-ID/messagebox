@@ -8,3 +8,5 @@ node_modules/
 public/asi/app.js
 public/remote/app.js
 public/at3d.js
+public/remote-demo.js
+public/three-shared.js

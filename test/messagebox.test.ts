@@ -109,7 +109,9 @@ function mail(to: string, raw: string, from = "sender@example.com") {
 }
 const EMAIL = (subject = "Your code", body = "Your code is 123456") =>
   `From: Shop <no-reply@shop.example>\r\nTo: johnny@messagebox.live\r\nSubject: ${subject}\r\nMessage-ID: <1@shop.example>\r\nContent-Type: text/plain\r\n\r\n${body}\r\n`;
-const deliver = async (to: string, raw = EMAIL()) => { const m = mail(to, raw); await worker.email(m as never, env); return m; };
+// Message ids sort by the millisecond, so two in the same one have no order: wait for the next.
+const realTimeout = setTimeout; // some tests fake the clock
+const deliver = async (to: string, raw = EMAIL()) => { const m = mail(to, raw); await worker.email(m as never, env); await new Promise((r) => realTimeout(r, 2)); return m; };
 
 const WITH_ATTACHMENT = [
   "From: a@b.example", "To: johnny@messagebox.live", "Subject: file", "MIME-Version: 1.0",
